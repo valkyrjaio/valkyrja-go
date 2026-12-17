@@ -12,8 +12,8 @@ package constant
 // Package version metadata. The release workflow rewrites these values.
 const (
 	// Version is the package version.
-	Version = "26.2.5"
+	Version = "26.2.6"
 
 	// VersionBuildDateTime is the package version build datetime.
-	VersionBuildDateTime = "December 15 2026 02:56:03 MST"
+	VersionBuildDateTime = "December 17 2026 10:51:10 MST"
 )
