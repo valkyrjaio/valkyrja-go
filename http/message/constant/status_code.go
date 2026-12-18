@@ -294,7 +294,17 @@ func (s StatusCode) IsRedirect() bool {
 	return s >= StatusCodeMultipleChoices && s < StatusCodeBadRequest
 }
 
-// IsError reports whether the status code is a server error.
+// IsError reports whether the status code is a client error or a server error.
 func (s StatusCode) IsError() bool {
+	return s.IsClientError() || s.IsServerError()
+}
+
+// IsClientError reports whether the status code is a client error.
+func (s StatusCode) IsClientError() bool {
+	return s >= StatusCodeBadRequest && s < StatusCodeInternalServerError
+}
+
+// IsServerError reports whether the status code is a server error.
+func (s StatusCode) IsServerError() bool {
 	return s >= StatusCodeInternalServerError
 }

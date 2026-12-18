@@ -79,18 +79,34 @@ func TestIsRedirectReportsEachRedirectStatusCode(t *testing.T) {
 	}
 }
 
-func TestIsErrorReportsEachServerErrorStatusCode(t *testing.T) {
+// RFC 9110 section 15: 4xx is a client error, and 5xx is a server error.
+func TestErrorClassesFollowTheRanges(t *testing.T) {
 	t.Parallel()
 
-	tests := map[constant.StatusCode]bool{
-		constant.StatusCodeNotFound:            false,
-		constant.StatusCodeInternalServerError: true,
-		constant.StatusCodeServiceUnavailable:  true,
+	type classes struct{ client, server bool }
+
+	tests := map[constant.StatusCode]classes{
+		constant.StatusCodeOk:                            {false, false},
+		constant.StatusCodePermanentRedirect:             {false, false},
+		constant.StatusCodeBadRequest:                    {true, false},
+		constant.StatusCodeNotFound:                      {true, false},
+		constant.StatusCodeUnavailableForLegalReasons:    {true, false},
+		constant.StatusCodeInternalServerError:           {false, true},
+		constant.StatusCodeServiceUnavailable:            {false, true},
+		constant.StatusCodeNetworkAuthenticationRequired: {false, true},
 	}
 
 	for code, expected := range tests {
-		if code.IsError() != expected {
-			t.Errorf("IsError for %d must be %t, but is %t", code, expected, code.IsError())
+		if code.IsClientError() != expected.client {
+			t.Errorf("IsClientError for %d must be %t, but is %t", code, expected.client, code.IsClientError())
+		}
+
+		if code.IsServerError() != expected.server {
+			t.Errorf("IsServerError for %d must be %t, but is %t", code, expected.server, code.IsServerError())
+		}
+
+		if code.IsError() != (expected.client || expected.server) {
+			t.Errorf("IsError for %d must be %t, but is %t", code, expected.client || expected.server, code.IsError())
 		}
 	}
 }
