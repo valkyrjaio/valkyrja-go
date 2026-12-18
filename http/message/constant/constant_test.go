@@ -171,6 +171,24 @@ func TestIsReadableReportsEachReadableMode(t *testing.T) {
 	}
 }
 
+func TestIsReadableReadsTheFlagsOfTheMode(t *testing.T) {
+	t.Parallel()
+
+	tests := map[constant.Mode]bool{
+		"rb": true,
+		"+":  true,
+		"wb": false,
+		"e":  false,
+		"":   false,
+	}
+
+	for mode, expected := range tests {
+		if mode.IsReadable() != expected {
+			t.Errorf("IsReadable for %q must be %t, but is %t", mode, expected, mode.IsReadable())
+		}
+	}
+}
+
 func TestIsWritableReportsEachWritableMode(t *testing.T) {
 	t.Parallel()
 
@@ -194,6 +212,24 @@ func TestIsWritableReportsEachWritableMode(t *testing.T) {
 
 	if constant.ModeRead.IsWritable() {
 		t.Error("IsWritable for the read mode must be false, but is true")
+	}
+}
+
+func TestIsWritableReadsTheFlagsOfTheMode(t *testing.T) {
+	t.Parallel()
+
+	tests := map[constant.Mode]bool{
+		"wb": true,
+		"+":  true,
+		"rb": false,
+		"e":  false,
+		"":   false,
+	}
+
+	for mode, expected := range tests {
+		if mode.IsWritable() != expected {
+			t.Errorf("IsWritable for %q must be %t, but is %t", mode, expected, mode.IsWritable())
+		}
 	}
 }
 
