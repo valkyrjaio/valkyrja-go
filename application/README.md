@@ -14,7 +14,7 @@ and adds the reader for the routes of its protocol:
 
 ```go
 app := kernel.NewHttpValkyrja(kernel.NewValkyrja(manager.NewContainer(nil), data.NewHttpConfig(
-	&httpprovider.HttpComponentProvider{},
+	&provider.ApplicationComponentProvider{},
 )))
 ```
 
@@ -117,7 +117,7 @@ Each one names the middleware that runs at every stage, by binding key, and each
 list starts empty.
 
 ```go
-config := data.NewHttpConfig(&httpprovider.HttpComponentProvider{})
+config := data.NewHttpConfig(&provider.ApplicationComponentProvider{})
 config.DebugMode = true
 config.RequestReceivedMiddleware = []string{"App.Http.Middleware.TrustProxies"}
 ```
