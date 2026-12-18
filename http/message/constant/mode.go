@@ -8,7 +8,7 @@
 
 package constant
 
-import "slices"
+import "strings"
 
 type Mode string
 
@@ -27,35 +27,19 @@ const (
 	ModeCloseOnExec     Mode = "e"
 )
 
-// readableModes holds each mode that a reader opens a stream in.
-var readableModes = []Mode{
-	ModeRead,
-	ModeReadWrite,
-	ModeWriteRead,
-	ModeWriteReadEnd,
-	ModeCreateWriteRead,
-	ModeWriteReadCreate,
-}
+// readableFlags holds each character that opens a stream for a reader.
+const readableFlags = "r+"
 
-// writableModes holds each mode that a writer opens a stream in.
-var writableModes = []Mode{
-	ModeReadWrite,
-	ModeWrite,
-	ModeWriteRead,
-	ModeWriteEnd,
-	ModeWriteReadEnd,
-	ModeCreateWrite,
-	ModeCreateWriteRead,
-	ModeWriteCreate,
-	ModeWriteReadCreate,
-}
+// writableFlags holds each character that opens a stream for a writer.
+const writableFlags = "xwca+"
 
 // IsReadable reports whether a reader reads a stream that opened in the mode.
 func (m Mode) IsReadable() bool {
-	return slices.Contains(readableModes, m)
+	// A mode can carry the `b`, `t` and `e` flags too, so the check reads each character, not the whole mode.
+	return strings.ContainsAny(string(m), readableFlags)
 }
 
 // IsWritable reports whether a writer writes a stream that opened in the mode.
 func (m Mode) IsWritable() bool {
-	return slices.Contains(writableModes, m)
+	return strings.ContainsAny(string(m), writableFlags)
 }
