@@ -26,6 +26,7 @@ import (
 
 type ApplicationCallbackFunc func(app ApplicationContract)
 
+//nolint:iface // Each protocol contract repeats the reader that the shared contract declares.
 type ApplicationContract interface {
 	// GetContainer returns the container of the application.
 	GetContainer() containercontract.ContainerContract
@@ -59,6 +60,23 @@ type ApplicationContract interface {
 	GetVersion() string
 }
 
+//nolint:iface // Each protocol contract repeats the reader that the shared contract declares.
+type CliApplicationContract interface {
+	ApplicationContract
+
+	// GetCliProviders returns every CLI route provider of every component.
+	GetCliProviders() []clicontract.CliRouteProviderContract
+}
+
+//nolint:iface // Each protocol contract repeats the reader that the shared contract declares.
+type HttpApplicationContract interface {
+	ApplicationContract
+
+	// GetHttpProviders returns every HTTP route provider of every component.
+	GetHttpProviders() []httpcontract.HttpRouteProviderContract
+}
+
+//nolint:iface // Each protocol contract repeats the reader that the shared contract declares.
 type ComponentProviderContract interface {
 	// GetComponentProviders returns each component that this component needs.
 	GetComponentProviders(app ApplicationContract) []ComponentProviderContract
@@ -71,6 +89,22 @@ type ComponentProviderContract interface {
 
 	// GetCliProviders returns each CLI route provider of the component.
 	GetCliProviders(app ApplicationContract) []clicontract.CliRouteProviderContract
+
+	// GetHttpProviders returns each HTTP route provider of the component.
+	GetHttpProviders(app ApplicationContract) []httpcontract.HttpRouteProviderContract
+}
+
+//nolint:iface // Each protocol contract repeats the reader that the shared contract declares.
+type CliComponentProviderContract interface {
+	ComponentProviderContract
+
+	// GetCliProviders returns each CLI route provider of the component.
+	GetCliProviders(app ApplicationContract) []clicontract.CliRouteProviderContract
+}
+
+//nolint:iface // Each protocol contract repeats the reader that the shared contract declares.
+type HttpComponentProviderContract interface {
+	ComponentProviderContract
 
 	// GetHttpProviders returns each HTTP route provider of the component.
 	GetHttpProviders(app ApplicationContract) []httpcontract.HttpRouteProviderContract
@@ -180,6 +214,12 @@ type HttpConfigContract interface {
 	// GetResponseSentMiddleware returns the binding key of each response-sent
 	// middleware.
 	GetResponseSentMiddleware() []string
+}
+
+type CliHttpConfigContract interface {
+	// GetHttpConfig returns the HTTP config that the CLI boots the HTTP
+	// application with.
+	GetHttpConfig() HttpConfigContract
 }
 
 type ApplicationThrowable interface {
