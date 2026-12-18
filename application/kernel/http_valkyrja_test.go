@@ -99,7 +99,7 @@ func TestTheHttpApplicationHandsItselfToEachProviderAndCallback(t *testing.T) {
 
 	var received contract.ApplicationContract
 
-	component := &fixtures.ComponentProviderFixture{}
+	component := &fixtures.HttpComponentProviderFixture{}
 	config := data.NewConfig(component)
 	config.Callbacks = []contract.ApplicationCallbackFunc{
 		func(app contract.ApplicationContract) { received = app },
@@ -107,14 +107,19 @@ func TestTheHttpApplicationHandsItselfToEachProviderAndCallback(t *testing.T) {
 
 	app := kernel.NewHttpValkyrja(kernel.NewValkyrja(manager.NewContainer(nil), config))
 
-	app.GetProviders()
+	app.GetHttpProviders()
 	app.PublishProviderCallbacks()
 
-	if _, isHttp := component.Application.(contract.HttpApplicationContract); !isHttp {
+	if component.Application != contract.ApplicationContract(app) {
 		t.Errorf("the walk must hand the provider the HTTP application, but handed: %T", component.Application)
 	}
 
-	if _, isHttp := received.(contract.HttpApplicationContract); !isHttp {
+	if component.HttpApplication != contract.ApplicationContract(app) {
+		t.Errorf("the HTTP reader must hand the provider the HTTP application, but handed: %T",
+			component.HttpApplication)
+	}
+
+	if received != contract.ApplicationContract(app) {
 		t.Errorf("a callback must receive the HTTP application, but received: %T", received)
 	}
 }

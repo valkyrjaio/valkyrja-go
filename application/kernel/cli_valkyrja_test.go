@@ -99,7 +99,7 @@ func TestTheCliApplicationHandsItselfToEachProviderAndCallback(t *testing.T) {
 
 	var received contract.ApplicationContract
 
-	component := &fixtures.ComponentProviderFixture{}
+	component := &fixtures.CliComponentProviderFixture{}
 	config := data.NewConfig(component)
 	config.Callbacks = []contract.ApplicationCallbackFunc{
 		func(app contract.ApplicationContract) { received = app },
@@ -107,14 +107,19 @@ func TestTheCliApplicationHandsItselfToEachProviderAndCallback(t *testing.T) {
 
 	app := kernel.NewCliValkyrja(kernel.NewValkyrja(manager.NewContainer(nil), config))
 
-	app.GetProviders()
+	app.GetCliProviders()
 	app.PublishProviderCallbacks()
 
-	if _, isCli := component.Application.(contract.CliApplicationContract); !isCli {
+	if component.Application != contract.ApplicationContract(app) {
 		t.Errorf("the walk must hand the provider the CLI application, but handed: %T", component.Application)
 	}
 
-	if _, isCli := received.(contract.CliApplicationContract); !isCli {
+	if component.CliApplication != contract.ApplicationContract(app) {
+		t.Errorf("the CLI reader must hand the provider the CLI application, but handed: %T",
+			component.CliApplication)
+	}
+
+	if received != contract.ApplicationContract(app) {
 		t.Errorf("a callback must receive the CLI application, but received: %T", received)
 	}
 }

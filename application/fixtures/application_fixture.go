@@ -52,32 +52,41 @@ func (p *ComponentProviderFixture) GetEventProviders(
 }
 
 // CliComponentProviderFixture is a CLI component provider that returns the CLI
-// route providers that the test gives it.
+// route providers that the test gives it, and records the application it receives.
 type CliComponentProviderFixture struct {
 	ComponentProviderFixture
 
 	CliProviders []clicontract.CliRouteProviderContract
+
+	CliApplication contract.ApplicationContract
 }
 
 // GetCliProviders returns each CLI route provider that the provider names.
 func (p *CliComponentProviderFixture) GetCliProviders(
-	_ contract.ApplicationContract,
+	app contract.ApplicationContract,
 ) []clicontract.CliRouteProviderContract {
+	p.CliApplication = app
+
 	return p.CliProviders
 }
 
 // HttpComponentProviderFixture is an HTTP component provider that returns the
-// HTTP route providers that the test gives it.
+// HTTP route providers that the test gives it, and records the application it
+// receives.
 type HttpComponentProviderFixture struct {
 	ComponentProviderFixture
 
 	HttpProviders []httpcontract.HttpRouteProviderContract
+
+	HttpApplication contract.ApplicationContract
 }
 
 // GetHttpProviders returns each HTTP route provider that the provider names.
 func (p *HttpComponentProviderFixture) GetHttpProviders(
-	_ contract.ApplicationContract,
+	app contract.ApplicationContract,
 ) []httpcontract.HttpRouteProviderContract {
+	p.HttpApplication = app
+
 	return p.HttpProviders
 }
 
