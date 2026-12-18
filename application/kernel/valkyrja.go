@@ -22,8 +22,8 @@ import (
 const timezoneEnvName = "TZ"
 
 type Valkyrja struct {
-	// app is what each provider and each callback receives: the protocol
-	// application that wraps this one, so a provider can assert its contract.
+	// app is what each provider and each callback receives: this application,
+	// or the protocol application that wraps it.
 	app       contract.ApplicationContract
 	container containercontract.ContainerContract
 	config    contract.ConfigContract
