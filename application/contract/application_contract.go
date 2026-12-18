@@ -10,7 +10,7 @@
 //
 // The package sits above the other components' contract packages and imports
 // them. That is why the Go port builds the contract layer of every component
-// before it builds the application: `ApplicationContract` names the CLI and the
+// before it builds the application: the protocol contracts name the CLI and the
 // HTTP route provider contracts, and Go resolves an import at package level, so
 // those packages must compile first. The other ports have no such constraint,
 // because a type-only import may be circular in TypeScript and in PHP.
@@ -26,7 +26,6 @@ import (
 
 type ApplicationCallbackFunc func(app ApplicationContract)
 
-//nolint:iface // Each protocol contract repeats the reader that the shared contract declares.
 type ApplicationContract interface {
 	// GetContainer returns the container of the application.
 	GetContainer() containercontract.ContainerContract
@@ -44,12 +43,6 @@ type ApplicationContract interface {
 	// GetEventProviders returns every listener provider of every component.
 	GetEventProviders() []eventcontract.ListenerProviderContract
 
-	// GetCliProviders returns every CLI route provider of every component.
-	GetCliProviders() []clicontract.CliRouteProviderContract
-
-	// GetHttpProviders returns every HTTP route provider of every component.
-	GetHttpProviders() []httpcontract.HttpRouteProviderContract
-
 	// GetDebugMode reports whether the application runs in debug mode.
 	GetDebugMode() bool
 
@@ -60,7 +53,6 @@ type ApplicationContract interface {
 	GetVersion() string
 }
 
-//nolint:iface // Each protocol contract repeats the reader that the shared contract declares.
 type CliApplicationContract interface {
 	ApplicationContract
 
@@ -68,7 +60,6 @@ type CliApplicationContract interface {
 	GetCliProviders() []clicontract.CliRouteProviderContract
 }
 
-//nolint:iface // Each protocol contract repeats the reader that the shared contract declares.
 type HttpApplicationContract interface {
 	ApplicationContract
 
@@ -76,7 +67,6 @@ type HttpApplicationContract interface {
 	GetHttpProviders() []httpcontract.HttpRouteProviderContract
 }
 
-//nolint:iface // Each protocol contract repeats the reader that the shared contract declares.
 type ComponentProviderContract interface {
 	// GetComponentProviders returns each component that this component needs.
 	GetComponentProviders(app ApplicationContract) []ComponentProviderContract
@@ -86,15 +76,8 @@ type ComponentProviderContract interface {
 
 	// GetEventProviders returns each listener provider of the component.
 	GetEventProviders(app ApplicationContract) []eventcontract.ListenerProviderContract
-
-	// GetCliProviders returns each CLI route provider of the component.
-	GetCliProviders(app ApplicationContract) []clicontract.CliRouteProviderContract
-
-	// GetHttpProviders returns each HTTP route provider of the component.
-	GetHttpProviders(app ApplicationContract) []httpcontract.HttpRouteProviderContract
 }
 
-//nolint:iface // Each protocol contract repeats the reader that the shared contract declares.
 type CliComponentProviderContract interface {
 	ComponentProviderContract
 
@@ -102,7 +85,6 @@ type CliComponentProviderContract interface {
 	GetCliProviders(app ApplicationContract) []clicontract.CliRouteProviderContract
 }
 
-//nolint:iface // Each protocol contract repeats the reader that the shared contract declares.
 type HttpComponentProviderContract interface {
 	ComponentProviderContract
 

@@ -10,10 +10,8 @@ package kernel
 
 import (
 	"github.com/valkyrjaio/valkyrja-go/v26/application/contract"
-	clicontract "github.com/valkyrjaio/valkyrja-go/v26/cli/contract"
 	containercontract "github.com/valkyrjaio/valkyrja-go/v26/container/contract"
 	eventcontract "github.com/valkyrjaio/valkyrja-go/v26/event/contract"
-	httpcontract "github.com/valkyrjaio/valkyrja-go/v26/http/contract"
 )
 
 type ChildApplication struct {
@@ -55,16 +53,6 @@ func (a *ChildApplication) GetContainerProviders() []containercontract.ServicePr
 // GetEventProviders returns the parent's listener providers.
 func (a *ChildApplication) GetEventProviders() []eventcontract.ListenerProviderContract {
 	return a.parent.GetEventProviders()
-}
-
-// GetCliProviders returns the parent's CLI route providers.
-func (a *ChildApplication) GetCliProviders() []clicontract.CliRouteProviderContract {
-	return a.parent.GetCliProviders()
-}
-
-// GetHttpProviders returns the parent's HTTP route providers.
-func (a *ChildApplication) GetHttpProviders() []httpcontract.HttpRouteProviderContract {
-	return a.parent.GetHttpProviders()
 }
 
 // GetDebugMode reports whether the parent runs in debug mode.

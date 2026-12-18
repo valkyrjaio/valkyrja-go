@@ -10,10 +10,8 @@ package provider
 
 import (
 	applicationcontract "github.com/valkyrjaio/valkyrja-go/v26/application/contract"
-	clicontract "github.com/valkyrjaio/valkyrja-go/v26/cli/contract"
 	containercontract "github.com/valkyrjaio/valkyrja-go/v26/container/contract"
 	eventcontract "github.com/valkyrjaio/valkyrja-go/v26/event/contract"
-	httpcontract "github.com/valkyrjaio/valkyrja-go/v26/http/contract"
 )
 
 type EventComponentProvider struct{}
@@ -39,18 +37,4 @@ func (p *EventComponentProvider) GetEventProviders(
 	_ applicationcontract.ApplicationContract,
 ) []eventcontract.ListenerProviderContract {
 	return []eventcontract.ListenerProviderContract{}
-}
-
-// GetCliProviders returns each CLI route provider of the event component.
-func (p *EventComponentProvider) GetCliProviders(
-	_ applicationcontract.ApplicationContract,
-) []clicontract.CliRouteProviderContract {
-	return []clicontract.CliRouteProviderContract{}
-}
-
-// GetHttpProviders returns each HTTP route provider of the event component.
-func (p *EventComponentProvider) GetHttpProviders(
-	_ applicationcontract.ApplicationContract,
-) []httpcontract.HttpRouteProviderContract {
-	return []httpcontract.HttpRouteProviderContract{}
 }

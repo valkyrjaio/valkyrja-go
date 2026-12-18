@@ -113,12 +113,14 @@ func TestTheContainerProviderNamesNoOtherProvider(t *testing.T) {
 		t.Error("the provider must name no listener provider, but named one")
 	}
 
-	if len(componentProvider.GetCliProviders(app)) != 0 {
-		t.Error("the provider must name no CLI provider, but named one")
+	var provided any = componentProvider
+
+	if _, isCli := provided.(applicationcontract.CliComponentProviderContract); isCli {
+		t.Error("the provider must not implement the CLI contract, because it registers no CLI route")
 	}
 
-	if len(componentProvider.GetHttpProviders(app)) != 0 {
-		t.Error("the provider must name no HTTP provider, but named one")
+	if _, isHttp := provided.(applicationcontract.HttpComponentProviderContract); isHttp {
+		t.Error("the provider must not implement the HTTP contract, because it registers no HTTP route")
 	}
 }
 

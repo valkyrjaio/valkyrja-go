@@ -38,8 +38,6 @@ func TestTheChildReadsEverythingElseFromItsParent(t *testing.T) {
 	component := &fixtures.ComponentProviderFixture{}
 	component.ContainerProviders = append(component.ContainerProviders, &fixtures.ServiceProviderFixture{})
 	component.EventProviders = append(component.EventProviders, &fixtures.ListenerProviderFixture{})
-	component.CliProviders = append(component.CliProviders, &fixtures.CliRouteProviderFixture{})
-	component.HttpProviders = append(component.HttpProviders, &fixtures.HttpRouteProviderFixture{})
 
 	ran := 0
 	config := data.NewConfig(component)
@@ -67,14 +65,6 @@ func TestTheChildReadsEverythingElseFromItsParent(t *testing.T) {
 
 	if len(child.GetEventProviders()) != 1 {
 		t.Error("the child must read the parent's listener providers, but did not")
-	}
-
-	if len(child.GetCliProviders()) != 1 {
-		t.Error("the child must read the parent's CLI providers, but did not")
-	}
-
-	if len(child.GetHttpProviders()) != 1 {
-		t.Error("the child must read the parent's HTTP providers, but did not")
 	}
 
 	if !child.GetDebugMode() {

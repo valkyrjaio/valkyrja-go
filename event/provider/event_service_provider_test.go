@@ -13,7 +13,6 @@ import (
 
 	applicationconstant "github.com/valkyrjaio/valkyrja-go/v26/application/constant"
 	applicationcontract "github.com/valkyrjaio/valkyrja-go/v26/application/contract"
-	clicontract "github.com/valkyrjaio/valkyrja-go/v26/cli/contract"
 	containercontract "github.com/valkyrjaio/valkyrja-go/v26/container/contract"
 	"github.com/valkyrjaio/valkyrja-go/v26/container/manager"
 	"github.com/valkyrjaio/valkyrja-go/v26/event/constant"
@@ -21,7 +20,6 @@ import (
 	"github.com/valkyrjaio/valkyrja-go/v26/event/data"
 	"github.com/valkyrjaio/valkyrja-go/v26/event/fixtures"
 	"github.com/valkyrjaio/valkyrja-go/v26/event/provider"
-	httpcontract "github.com/valkyrjaio/valkyrja-go/v26/http/contract"
 )
 
 const (
@@ -50,12 +48,6 @@ func (a *applicationFixture) GetContainerProviders() []containercontract.Service
 
 func (a *applicationFixture) GetEventProviders() []contract.ListenerProviderContract {
 	return a.eventProviders
-}
-
-func (a *applicationFixture) GetCliProviders() []clicontract.CliRouteProviderContract { return nil }
-
-func (a *applicationFixture) GetHttpProviders() []httpcontract.HttpRouteProviderContract {
-	return nil
 }
 
 func (a *applicationFixture) GetDebugMode() bool { return a.debug }
@@ -307,12 +299,14 @@ func TestTheComponentProviderRegistersTheServiceProviderAndNothingElse(t *testin
 		t.Error("the component must register no listener provider, but registered one")
 	}
 
-	if len(component.GetCliProviders(nil)) != 0 {
-		t.Error("the component must register no CLI route provider, but registered one")
+	var provided any = component
+
+	if _, isCli := provided.(applicationcontract.CliComponentProviderContract); isCli {
+		t.Error("the provider must not implement the CLI contract, because it registers no CLI route")
 	}
 
-	if len(component.GetHttpProviders(nil)) != 0 {
-		t.Error("the component must register no HTTP route provider, but registered one")
+	if _, isHttp := provided.(applicationcontract.HttpComponentProviderContract); isHttp {
+		t.Error("the provider must not implement the HTTP contract, because it registers no HTTP route")
 	}
 }
 

@@ -11,6 +11,7 @@ package provider_test
 import (
 	"testing"
 
+	"github.com/valkyrjaio/valkyrja-go/v26/application/contract"
 	"github.com/valkyrjaio/valkyrja-go/v26/application/data"
 	"github.com/valkyrjaio/valkyrja-go/v26/application/kernel"
 	"github.com/valkyrjaio/valkyrja-go/v26/application/provider"
@@ -49,11 +50,13 @@ func TestTheApplicationProviderNamesNoOtherProvider(t *testing.T) {
 		t.Error("the provider must name no listener provider, but named one")
 	}
 
-	if len(componentProvider.GetCliProviders(app)) != 0 {
-		t.Error("the provider must name no CLI provider, but named one")
+	var provided any = componentProvider
+
+	if _, isCli := provided.(contract.CliComponentProviderContract); isCli {
+		t.Error("the provider must not implement the CLI contract, because it registers no CLI route")
 	}
 
-	if len(componentProvider.GetHttpProviders(app)) != 0 {
-		t.Error("the provider must name no HTTP provider, but named one")
+	if _, isHttp := provided.(contract.HttpComponentProviderContract); isHttp {
+		t.Error("the provider must not implement the HTTP contract, because it registers no HTTP route")
 	}
 }

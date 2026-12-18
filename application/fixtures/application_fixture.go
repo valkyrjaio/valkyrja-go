@@ -19,18 +19,21 @@ import (
 )
 
 // ComponentProviderFixture is a component provider that returns what the test
+// gives it, and records the application that the walk hands it.
 type ComponentProviderFixture struct {
 	ComponentProviders []contract.ComponentProviderContract
 	ContainerProviders []containercontract.ServiceProviderContract
 	EventProviders     []eventcontract.ListenerProviderContract
-	CliProviders       []clicontract.CliRouteProviderContract
-	HttpProviders      []httpcontract.HttpRouteProviderContract
+
+	Application contract.ApplicationContract
 }
 
 // GetComponentProviders returns each component that the provider names.
 func (p *ComponentProviderFixture) GetComponentProviders(
-	_ contract.ApplicationContract,
+	app contract.ApplicationContract,
 ) []contract.ComponentProviderContract {
+	p.Application = app
+
 	return p.ComponentProviders
 }
 
@@ -48,15 +51,31 @@ func (p *ComponentProviderFixture) GetEventProviders(
 	return p.EventProviders
 }
 
+// CliComponentProviderFixture is a CLI component provider that returns the CLI
+// route providers that the test gives it.
+type CliComponentProviderFixture struct {
+	ComponentProviderFixture
+
+	CliProviders []clicontract.CliRouteProviderContract
+}
+
 // GetCliProviders returns each CLI route provider that the provider names.
-func (p *ComponentProviderFixture) GetCliProviders(
+func (p *CliComponentProviderFixture) GetCliProviders(
 	_ contract.ApplicationContract,
 ) []clicontract.CliRouteProviderContract {
 	return p.CliProviders
 }
 
+// HttpComponentProviderFixture is an HTTP component provider that returns the
+// HTTP route providers that the test gives it.
+type HttpComponentProviderFixture struct {
+	ComponentProviderFixture
+
+	HttpProviders []httpcontract.HttpRouteProviderContract
+}
+
 // GetHttpProviders returns each HTTP route provider that the provider names.
-func (p *ComponentProviderFixture) GetHttpProviders(
+func (p *HttpComponentProviderFixture) GetHttpProviders(
 	_ contract.ApplicationContract,
 ) []httpcontract.HttpRouteProviderContract {
 	return p.HttpProviders

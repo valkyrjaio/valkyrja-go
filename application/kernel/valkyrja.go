@@ -6,17 +6,15 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-// Package kernel holds the application and the child application.
+// Package kernel holds the applications and the child applications.
 package kernel
 
 import (
 	"os"
 
 	"github.com/valkyrjaio/valkyrja-go/v26/application/contract"
-	clicontract "github.com/valkyrjaio/valkyrja-go/v26/cli/contract"
 	containercontract "github.com/valkyrjaio/valkyrja-go/v26/container/contract"
 	eventcontract "github.com/valkyrjaio/valkyrja-go/v26/event/contract"
-	httpcontract "github.com/valkyrjaio/valkyrja-go/v26/http/contract"
 )
 
 // timezoneEnvName is the environment variable that the Go runtime reads a
@@ -24,14 +22,15 @@ import (
 const timezoneEnvName = "TZ"
 
 type Valkyrja struct {
+	// app is what each provider and each callback receives: the protocol
+	// application that wraps this one, so a provider can assert its contract.
+	app       contract.ApplicationContract
 	container containercontract.ContainerContract
 	config    contract.ConfigContract
 
-	providers          []contract.ComponentProviderContract
-	serviceProviders   []containercontract.ServiceProviderContract
-	eventProviders     []eventcontract.ListenerProviderContract
-	cliRouteProviders  []clicontract.CliRouteProviderContract
-	httpRouteProviders []httpcontract.HttpRouteProviderContract
+	providers        []contract.ComponentProviderContract
+	serviceProviders []containercontract.ServiceProviderContract
+	eventProviders   []eventcontract.ListenerProviderContract
 }
 
 // NewValkyrja builds the application over a container and a config, and sets the
@@ -44,6 +43,8 @@ func NewValkyrja(
 		container: container,
 		config:    config,
 	}
+
+	app.app = app
 
 	app.bootstrapTimezone()
 
@@ -58,7 +59,7 @@ func (a *Valkyrja) GetContainer() containercontract.ContainerContract {
 // PublishProviderCallbacks runs each callback that the config holds.
 func (a *Valkyrja) PublishProviderCallbacks() {
 	for _, callback := range a.config.GetCallbacks() {
-		callback(a)
+		callback(a.app)
 	}
 }
 
@@ -87,7 +88,7 @@ func (a *Valkyrja) GetContainerProviders() []containercontract.ServiceProviderCo
 	seen := map[containercontract.ServiceProviderContract]bool{}
 
 	for _, provider := range a.GetProviders() {
-		for _, serviceProvider := range provider.GetContainerProviders(a) {
+		for _, serviceProvider := range provider.GetContainerProviders(a.app) {
 			if seen[serviceProvider] {
 				continue
 			}
@@ -110,7 +111,7 @@ func (a *Valkyrja) GetEventProviders() []eventcontract.ListenerProviderContract 
 	seen := map[eventcontract.ListenerProviderContract]bool{}
 
 	for _, provider := range a.GetProviders() {
-		for _, eventProvider := range provider.GetEventProviders(a) {
+		for _, eventProvider := range provider.GetEventProviders(a.app) {
 			if seen[eventProvider] {
 				continue
 			}
@@ -122,52 +123,6 @@ func (a *Valkyrja) GetEventProviders() []eventcontract.ListenerProviderContract 
 	}
 
 	return a.eventProviders
-}
-
-// GetCliProviders returns every CLI route provider of every component.
-func (a *Valkyrja) GetCliProviders() []clicontract.CliRouteProviderContract {
-	if len(a.cliRouteProviders) > 0 {
-		return a.cliRouteProviders
-	}
-
-	seen := map[clicontract.CliRouteProviderContract]bool{}
-
-	for _, provider := range a.GetProviders() {
-		for _, cliProvider := range provider.GetCliProviders(a) {
-			if seen[cliProvider] {
-				continue
-			}
-
-			seen[cliProvider] = true
-
-			a.cliRouteProviders = append(a.cliRouteProviders, cliProvider)
-		}
-	}
-
-	return a.cliRouteProviders
-}
-
-// GetHttpProviders returns every HTTP route provider of every component.
-func (a *Valkyrja) GetHttpProviders() []httpcontract.HttpRouteProviderContract {
-	if len(a.httpRouteProviders) > 0 {
-		return a.httpRouteProviders
-	}
-
-	seen := map[httpcontract.HttpRouteProviderContract]bool{}
-
-	for _, provider := range a.GetProviders() {
-		for _, httpProvider := range provider.GetHttpProviders(a) {
-			if seen[httpProvider] {
-				continue
-			}
-
-			seen[httpProvider] = true
-
-			a.httpRouteProviders = append(a.httpRouteProviders, httpProvider)
-		}
-	}
-
-	return a.httpRouteProviders
 }
 
 // GetDebugMode reports whether the application runs in debug mode.
@@ -197,7 +152,7 @@ func (a *Valkyrja) collectProviders(
 
 	seen[provider] = true
 
-	for _, subProvider := range provider.GetComponentProviders(a) {
+	for _, subProvider := range provider.GetComponentProviders(a.app) {
 		a.collectProviders(subProvider, seen)
 	}
 

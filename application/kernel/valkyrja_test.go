@@ -127,20 +127,14 @@ func TestEachProviderKindIsCollectedOnce(t *testing.T) {
 
 	serviceProvider := &fixtures.ServiceProviderFixture{Name: testName}
 	listenerProvider := &fixtures.ListenerProviderFixture{Name: testName}
-	cliProvider := &fixtures.CliRouteProviderFixture{Name: testName}
-	httpProvider := &fixtures.HttpRouteProviderFixture{Name: testName}
 
 	shared := &fixtures.ComponentProviderFixture{}
 	shared.ContainerProviders = append(shared.ContainerProviders, serviceProvider)
 	shared.EventProviders = append(shared.EventProviders, listenerProvider)
-	shared.CliProviders = append(shared.CliProviders, cliProvider)
-	shared.HttpProviders = append(shared.HttpProviders, httpProvider)
 
 	other := &fixtures.ComponentProviderFixture{}
 	other.ContainerProviders = append(other.ContainerProviders, serviceProvider)
 	other.EventProviders = append(other.EventProviders, listenerProvider)
-	other.CliProviders = append(other.CliProviders, cliProvider)
-	other.HttpProviders = append(other.HttpProviders, httpProvider)
 
 	app := newApplication(shared, other)
 
@@ -153,16 +147,6 @@ func TestEachProviderKindIsCollectedOnce(t *testing.T) {
 		t.Errorf("a listener provider that two components name must be collected once, but got: %d",
 			len(app.GetEventProviders()))
 	}
-
-	if len(app.GetCliProviders()) != 1 {
-		t.Errorf("a CLI provider that two components name must be collected once, but got: %d",
-			len(app.GetCliProviders()))
-	}
-
-	if len(app.GetHttpProviders()) != 1 {
-		t.Errorf("an HTTP provider that two components name must be collected once, but got: %d",
-			len(app.GetHttpProviders()))
-	}
 }
 
 func TestEachProviderKindWalksOnlyOnce(t *testing.T) {
@@ -171,8 +155,6 @@ func TestEachProviderKindWalksOnlyOnce(t *testing.T) {
 	component := &fixtures.ComponentProviderFixture{}
 	component.ContainerProviders = append(component.ContainerProviders, &fixtures.ServiceProviderFixture{})
 	component.EventProviders = append(component.EventProviders, &fixtures.ListenerProviderFixture{})
-	component.CliProviders = append(component.CliProviders, &fixtures.CliRouteProviderFixture{})
-	component.HttpProviders = append(component.HttpProviders, &fixtures.HttpRouteProviderFixture{})
 
 	app := newApplication(component)
 
@@ -180,13 +162,9 @@ func TestEachProviderKindWalksOnlyOnce(t *testing.T) {
 	// second walk would find them; the held result does not.
 	app.GetContainerProviders()
 	app.GetEventProviders()
-	app.GetCliProviders()
-	app.GetHttpProviders()
 
 	component.ContainerProviders = append(component.ContainerProviders, &fixtures.ServiceProviderFixture{})
 	component.EventProviders = append(component.EventProviders, &fixtures.ListenerProviderFixture{})
-	component.CliProviders = append(component.CliProviders, &fixtures.CliRouteProviderFixture{})
-	component.HttpProviders = append(component.HttpProviders, &fixtures.HttpRouteProviderFixture{})
 
 	if len(app.GetContainerProviders()) != 1 {
 		t.Errorf("GetContainerProviders must walk only once, but returned: %d",
@@ -195,14 +173,6 @@ func TestEachProviderKindWalksOnlyOnce(t *testing.T) {
 
 	if len(app.GetEventProviders()) != 1 {
 		t.Errorf("GetEventProviders must walk only once, but returned: %d", len(app.GetEventProviders()))
-	}
-
-	if len(app.GetCliProviders()) != 1 {
-		t.Errorf("GetCliProviders must walk only once, but returned: %d", len(app.GetCliProviders()))
-	}
-
-	if len(app.GetHttpProviders()) != 1 {
-		t.Errorf("GetHttpProviders must walk only once, but returned: %d", len(app.GetHttpProviders()))
 	}
 }
 
@@ -220,6 +190,31 @@ func TestPublishProviderCallbacksRunsEachCallback(t *testing.T) {
 
 	if ran != 2 {
 		t.Errorf("PublishProviderCallbacks must run each callback, but ran: %d", ran)
+	}
+}
+
+func TestTheSharedApplicationHandsItselfToEachProviderAndCallback(t *testing.T) {
+	t.Parallel()
+
+	var received contract.ApplicationContract
+
+	component := &fixtures.ComponentProviderFixture{}
+	config := data.NewConfig(component)
+	config.Callbacks = []contract.ApplicationCallbackFunc{
+		func(app contract.ApplicationContract) { received = app },
+	}
+
+	app := kernel.NewValkyrja(manager.NewContainer(nil), config)
+
+	app.GetProviders()
+	app.PublishProviderCallbacks()
+
+	if component.Application != contract.ApplicationContract(app) {
+		t.Errorf("the walk must hand the provider the application, but handed: %T", component.Application)
+	}
+
+	if received != contract.ApplicationContract(app) {
+		t.Errorf("a callback must receive the application, but received: %T", received)
 	}
 }
 
