@@ -22,7 +22,9 @@ func TestGetTextReturnsTheReasonPhrase(t *testing.T) {
 		constant.StatusCodeContinue:            "Continue",
 		constant.StatusCodeOk:                  "OK",
 		constant.StatusCodeNotFound:            "Not Found",
-		constant.StatusCodeIAmATeapot:          "I Am A Teapot",
+		constant.StatusCodePayloadTooLarge:     "Content Too Large",
+		constant.StatusCodeIAmATeapot:          "I'm a teapot",
+		constant.StatusCodeUnprocessableEntity: "Unprocessable Content",
 		constant.StatusCodeInternalServerError: "Internal Server Error",
 	}
 

@@ -123,7 +123,7 @@ const (
 	// StatusCodePreconditionFailed is 412 Precondition Failed.
 	StatusCodePreconditionFailed StatusCode = 412
 
-	// StatusCodePayloadTooLarge is 413 Payload Too Large.
+	// StatusCodePayloadTooLarge is 413 Content Too Large.
 	StatusCodePayloadTooLarge StatusCode = 413
 
 	// StatusCodeUriTooLong is 414 URI Too Long.
@@ -138,13 +138,13 @@ const (
 	// StatusCodeExpectationFailed is 417 Expectation Failed.
 	StatusCodeExpectationFailed StatusCode = 417
 
-	// StatusCodeIAmATeapot is 418 I Am A Teapot.
+	// StatusCodeIAmATeapot is 418 I'm a teapot.
 	StatusCodeIAmATeapot StatusCode = 418
 
 	// StatusCodeMisdirectedRequest is 421 Misdirected Request.
 	StatusCodeMisdirectedRequest StatusCode = 421
 
-	// StatusCodeUnprocessableEntity is 422 Unprocessable Entity.
+	// StatusCodeUnprocessableEntity is 422 Unprocessable Content.
 	StatusCodeUnprocessableEntity StatusCode = 422
 
 	// StatusCodeLocked is 423 Locked.
@@ -242,14 +242,14 @@ var statusTexts = map[StatusCode]string{
 	StatusCodeGone:                          "Gone",
 	StatusCodeLengthRequired:                "Length Required",
 	StatusCodePreconditionFailed:            "Precondition Failed",
-	StatusCodePayloadTooLarge:               "Payload Too Large",
+	StatusCodePayloadTooLarge:               "Content Too Large",
 	StatusCodeUriTooLong:                    "URI Too Long",
 	StatusCodeUnsupportedMediaType:          "Unsupported Media Type",
 	StatusCodeRangeNotSatisfiable:           "Range Not Satisfiable",
 	StatusCodeExpectationFailed:             "Expectation Failed",
-	StatusCodeIAmATeapot:                    "I Am A Teapot",
+	StatusCodeIAmATeapot:                    "I'm a teapot",
 	StatusCodeMisdirectedRequest:            "Misdirected Request",
-	StatusCodeUnprocessableEntity:           "Unprocessable Entity",
+	StatusCodeUnprocessableEntity:           "Unprocessable Content",
 	StatusCodeLocked:                        "Locked",
 	StatusCodeFailedDependency:              "Failed Dependency",
 	StatusCodeTooEarly:                      "Too Early",
