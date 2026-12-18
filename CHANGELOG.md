@@ -1,6 +1,15 @@
 # Release Notes for 26.x
 
-## [Unreleased](https://github.com/valkyrjaio/project-template-go/compare/v26.2.6...26.x)
+## [Unreleased](https://github.com/valkyrjaio/project-template-go/compare/v26.3.0...26.x)
+
+## [v26.3.0](https://github.com/valkyrjaio/project-template-go/compare/v26.2.6...v26.3.0) - 2026-12-18
+
+* [Workflow] ci: Run the cherry-pick when a pull request merges by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-go/pull/95
+* [Workflow] ci: Update .github workflow refs to v26.28.2 by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-go/pull/103
+* [Http] feat!: Classify a status code by the ranges of RFC 9110 by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-go/pull/102
+* [Workflow] ci: Update .github workflow refs to v26.28.3 by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-go/pull/104
+* [Workflow] ci: Update .github workflow refs to v26.29.0 by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-go/pull/107
+* [Dependency] build: Update Go dependencies by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-go/pull/112
 
 ## [v26.2.6](https://github.com/valkyrjaio/project-template-go/compare/v26.2.5...v26.2.6) - 2026-12-17
 
