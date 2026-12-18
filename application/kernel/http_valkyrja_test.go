@@ -118,3 +118,33 @@ func TestTheHttpApplicationHandsItselfToEachProviderAndCallback(t *testing.T) {
 		t.Errorf("a callback must receive the HTTP application, but received: %T", received)
 	}
 }
+
+func TestTheHttpApplicationPanicsOnAnApplicationThatIsWrappedAlready(t *testing.T) {
+	t.Parallel()
+
+	shared := newApplication()
+	kernel.NewHttpValkyrja(shared)
+
+	defer func() {
+		if recover() == nil {
+			t.Error("wrapping a wrapped application must panic, but did not")
+		}
+	}()
+
+	kernel.NewHttpValkyrja(shared)
+}
+
+func TestTheHttpApplicationPanicsOnAnApplicationThatHasWalked(t *testing.T) {
+	t.Parallel()
+
+	shared := newApplication(&fixtures.ComponentProviderFixture{})
+	shared.GetProviders()
+
+	defer func() {
+		if recover() == nil {
+			t.Error("wrapping an application that has walked must panic, but did not")
+		}
+	}()
+
+	kernel.NewHttpValkyrja(shared)
+}

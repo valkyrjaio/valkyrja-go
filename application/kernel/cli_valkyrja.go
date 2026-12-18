@@ -20,11 +20,12 @@ type CliValkyrja struct {
 }
 
 // NewCliValkyrja wraps the shared application, which then hands the CLI
-// application to each provider and each callback.
+// application to each provider and each callback. It panics where the shared
+// application is wrapped already, or has walked its providers already.
 func NewCliValkyrja(app *Valkyrja) *CliValkyrja {
 	cliApp := &CliValkyrja{Valkyrja: app}
 
-	app.app = cliApp
+	app.wrap(cliApp)
 
 	return cliApp
 }

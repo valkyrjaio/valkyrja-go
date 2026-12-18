@@ -159,6 +159,20 @@ func (a *Valkyrja) collectProviders(
 	a.providers = append(a.providers, provider)
 }
 
+// wrap sets the protocol application that wraps this one. It panics where a
+// protocol application wraps this one already, or where the walk has run.
+func (a *Valkyrja) wrap(protocolApp contract.ApplicationContract) {
+	if a.app != contract.ApplicationContract(a) {
+		panic("kernel: the application is wrapped by a protocol application already")
+	}
+
+	if len(a.providers) > 0 {
+		panic("kernel: the application has walked its providers already")
+	}
+
+	a.app = protocolApp
+}
+
 // bootstrapTimezone sets the timezone that the config names.
 func (a *Valkyrja) bootstrapTimezone() {
 	// The other ports assign the variable and read no result, so a failure

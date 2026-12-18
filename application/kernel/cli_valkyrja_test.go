@@ -118,3 +118,33 @@ func TestTheCliApplicationHandsItselfToEachProviderAndCallback(t *testing.T) {
 		t.Errorf("a callback must receive the CLI application, but received: %T", received)
 	}
 }
+
+func TestTheCliApplicationPanicsOnAnApplicationThatIsWrappedAlready(t *testing.T) {
+	t.Parallel()
+
+	shared := newApplication()
+	kernel.NewCliValkyrja(shared)
+
+	defer func() {
+		if recover() == nil {
+			t.Error("wrapping a wrapped application must panic, but did not")
+		}
+	}()
+
+	kernel.NewCliValkyrja(shared)
+}
+
+func TestTheCliApplicationPanicsOnAnApplicationThatHasWalked(t *testing.T) {
+	t.Parallel()
+
+	shared := newApplication(&fixtures.ComponentProviderFixture{})
+	shared.GetProviders()
+
+	defer func() {
+		if recover() == nil {
+			t.Error("wrapping an application that has walked must panic, but did not")
+		}
+	}()
+
+	kernel.NewCliValkyrja(shared)
+}

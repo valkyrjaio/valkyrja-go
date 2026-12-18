@@ -20,11 +20,12 @@ type HttpValkyrja struct {
 }
 
 // NewHttpValkyrja wraps the shared application, which then hands the HTTP
-// application to each provider and each callback.
+// application to each provider and each callback. It panics where the shared
+// application is wrapped already, or has walked its providers already.
 func NewHttpValkyrja(app *Valkyrja) *HttpValkyrja {
 	httpApp := &HttpValkyrja{Valkyrja: app}
 
-	app.app = httpApp
+	app.wrap(httpApp)
 
 	return httpApp
 }
