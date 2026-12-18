@@ -54,7 +54,7 @@ func TestTheCliApplicationReadsOnlyCliComponentProviders(t *testing.T) {
 	}
 }
 
-func TestTheCliApplicationCollectsAnCliRouteProviderOnce(t *testing.T) {
+func TestTheCliApplicationCollectsACliRouteProviderOnce(t *testing.T) {
 	t.Parallel()
 
 	cliProvider := &fixtures.CliRouteProviderFixture{Name: testName}
