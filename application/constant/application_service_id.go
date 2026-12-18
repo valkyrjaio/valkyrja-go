@@ -15,6 +15,14 @@ const (
 	// ApplicationContractServiceID is the binding key for the application.
 	ApplicationContractServiceID = "valkyrja.application.kernel.ApplicationContract"
 
+	// CliApplicationContractServiceID is the binding key for the CLI
+	// application.
+	CliApplicationContractServiceID = "valkyrja.application.kernel.CliApplicationContract"
+
+	// HttpApplicationContractServiceID is the binding key for the HTTP
+	// application.
+	HttpApplicationContractServiceID = "valkyrja.application.kernel.HttpApplicationContract"
+
 	// ConfigContractServiceID is the binding key for the application config.
 	ConfigContractServiceID = "valkyrja.application.data.ConfigContract"
 
@@ -23,6 +31,10 @@ const (
 
 	// HttpConfigContractServiceID is the binding key for the HTTP config.
 	HttpConfigContractServiceID = "valkyrja.application.data.HttpConfigContract"
+
+	// CliHttpConfigContractServiceID is the binding key for the HTTP config
+	// that the CLI boots the HTTP application with.
+	CliHttpConfigContractServiceID = "valkyrja.application.data.CliHttpConfigContract"
 
 	// ConfigServiceID is the binding key for the default config.
 	ConfigServiceID = "valkyrja.application.data.Config"
