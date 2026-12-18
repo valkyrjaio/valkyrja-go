@@ -72,7 +72,7 @@ jobs:
   # as `CI / Tools / <Tool> / …`.
   tools:
     name: Tools
-    uses: valkyrjaio/.github/.github/workflows/_go-ci-tools.yml@6f7ac9edc5fece74c422a03796fbfbbc2c7a502e
+    uses: valkyrjaio/.github/.github/workflows/_go-ci-tools.yml@047d73ae134b6d919055c5d660b7ec6404bfeedc
     with:
       source-paths: |
         **/*.go

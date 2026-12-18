@@ -14,10 +14,11 @@ IDENTIFIER='Valkyrja Framework'
 # it, so a new file fails the check until a person adds the header or adds the
 # file here.
 EXCLUDED=(
-    # A document, a lock file, a workflow, and a configuration file hold no
-    # program code.
+    # A document, a lock file, a workflow, a data file, and a configuration
+    # file hold no program code.
     '*.md'
     '*.yml'
+    '*.json'
     '*.mod'
     '*.sum'
     '*.gitattributes'
