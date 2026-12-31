@@ -359,9 +359,9 @@ func isSamePath(first string, second string) bool {
 
 	// EvalSymlinks returns an empty path only together with a failure, and it
 	// resolves an empty path to the working directory, so a path it did not
-	// resolve never equals one it did. Two paths that neither resolved are what
-	// both checks are for: each one alone would report such a pair as the same
-	// path.
+	// resolve never equals one it did. Either check alone therefore rejects a pair
+	// that neither resolved, which is why dropping both is the one change here
+	// that reports such a pair as the same path.
 	return firstErr == nil && secondErr == nil && firstPath == secondPath
 }
 
