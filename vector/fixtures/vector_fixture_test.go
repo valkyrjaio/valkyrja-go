@@ -464,6 +464,46 @@ func TestProvideReadsANumberTheWayCompareVectorDoes(t *testing.T) {
 	}
 }
 
+func TestProvideReportsAVectorFileThatHoldsNoCase(t *testing.T) {
+	t.Parallel()
+
+	// A file with no case would run no subtest, so the operation would read as
+	// consumed while nothing asserted anything.
+	for name, contents := range map[string]string{
+		"an empty list": `{"operation":"probe.message.port","cases":[]}`,
+		"no cases key":  `{"operation":"probe.message.port"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			architecture := t.TempDir()
+			vectorDirectory := filepath.Join(architecture, "component", "probe", "vectors")
+
+			err := os.MkdirAll(vectorDirectory, 0o750)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			err = os.WriteFile(filepath.Join(vectorDirectory, "message.port.json"), []byte(contents), 0o600)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			manifestPath := filepath.Join(architecture, "parity.json")
+
+			err = os.WriteFile(manifestPath, []byte(`{"vectors":"abc","components":[],"adapters":{}}`), 0o600)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			_, err = NewVectorLoaderFixture(architecture, manifestPath).Provide("probe.message.port")
+			if !errors.Is(err, ErrNoCases) {
+				t.Errorf("expected ErrNoCases, and it gave %v", err)
+			}
+		})
+	}
+}
+
 func TestProvideMarksACaseOfADeclaredComponent(t *testing.T) {
 	t.Parallel()
 

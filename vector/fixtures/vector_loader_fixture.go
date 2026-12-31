@@ -38,6 +38,11 @@ var ErrNoArchitectureCheckout = errors.New(
 // ErrNoVectors is returned for an operation that has no vector file.
 var ErrNoVectors = errors.New("no vectors exist for the operation")
 
+// ErrNoCases is returned for a vector file that holds no case. Such a file would
+// run no subtest, so the operation would read as consumed while nothing asserted
+// anything.
+var ErrNoCases = errors.New("the vector file holds no case")
+
 // VectorCaseFixture is one case of a vector file.
 type VectorCaseFixture struct {
 	ID        string
@@ -131,6 +136,10 @@ func (l *VectorLoaderFixture) Provide(operation string) ([]VectorCaseFixture, er
 	compare := vector.Compare
 	if compare == "" {
 		compare = "exact"
+	}
+
+	if len(vector.Cases) == 0 {
+		return nil, fmt.Errorf("%w: `%s`", ErrNoCases, operation)
 	}
 
 	cases := make([]VectorCaseFixture, 0, len(vector.Cases))
