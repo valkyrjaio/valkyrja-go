@@ -6,22 +6,7 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-// Package contract holds every contract of the validation component.
 package contract
-
-type RuleContract interface {
-	// GetSubject returns what the rule validates.
-	GetSubject() any
-
-	// IsValid reports whether the subject passes the rule.
-	IsValid() bool
-
-	// Validate runs the rule. It reports a failure where the subject fails it.
-	//
-	// The other ports throw here. Go reports a failure with a returned error,
-	// which the method naming rules require.
-	Validate() error
-}
 
 type ValidatorContract interface {
 	// ValidateRules reports whether every subject passes every rule of its

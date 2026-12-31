@@ -20,31 +20,3 @@ type CliThrowable interface {
 	// otherwise treats as the same type.
 	IsCliThrowable() bool
 }
-
-type CliInteractionThrowable interface {
-	CliThrowable
-
-	// IsCliInteractionThrowable marks the error as one that the CLI interaction sub-component raised.
-	IsCliInteractionThrowable() bool
-}
-
-type CliMiddlewareThrowable interface {
-	CliThrowable
-
-	// IsCliMiddlewareThrowable marks the error as one that the CLI middleware raised.
-	IsCliMiddlewareThrowable() bool
-}
-
-type CliRoutingThrowable interface {
-	CliThrowable
-
-	// IsCliRoutingThrowable marks the error as one that the CLI routing sub-component raised.
-	IsCliRoutingThrowable() bool
-}
-
-type CliServerThrowable interface {
-	CliThrowable
-
-	// IsCliServerThrowable marks the error as one that the CLI server raised.
-	IsCliServerThrowable() bool
-}
