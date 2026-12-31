@@ -53,8 +53,9 @@ COVERAGE_FLOOR ?= 100
 # inside its own package. Dropping the package from the profile is what keeps the
 # floor a statement about the framework's own code.
 #
-# A fixture that carries logic of its own still gets a test, which runs under
-# `make test` as any other test does.
+# A fixture that carries logic of its own still gets a test. That test runs with
+# every other test, under `test` and under `coverage` alike; only the fixture's
+# own coverage is left out of the floor.
 COVERAGE_EXCLUDE ?= /fixtures/
 
 .DEFAULT_GOAL := ci

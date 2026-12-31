@@ -77,7 +77,7 @@ func TestTheCheckoutIsAtThePinnedRevision(t *testing.T) {
 
 	revision, ok := loader.GetCheckoutRevision()
 	if !ok {
-		t.Skip("The architecture checkout is not a git checkout, so its revision is unknown.")
+		t.Skip("Git reported no revision for the architecture checkout, so the pin cannot be compared.")
 	}
 
 	pinned, err := loader.GetPinnedRevision()
