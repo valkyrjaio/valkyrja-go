@@ -26,6 +26,9 @@ const (
 	portKey          = "port"
 	secureScheme     = "https"
 	aResult          = "a result"
+	missingFixture   = "missing.txt"
+	probeOperation   = "message.port"
+	failingCaseID    = "it fails"
 	throwsVectorName = "EventInvalidEventException"
 	plainTextType    = "text/plain"
 	fixtureKey       = "fixture"
@@ -36,6 +39,8 @@ const (
 // EventInvalidEventError stands for a framework throwable in the throws tests. A
 // vector names the PHP spelling, and THROWABLES.md spells the suffix Error in
 // Go, so the name here is what the transform must arrive at.
+var errAFailure = errors.New("the operation failed")
+
 type EventInvalidEventError struct{}
 
 func (e EventInvalidEventError) Error() string { return "the service is not the event it names" }
@@ -82,7 +87,7 @@ func TestCheckVectorThrowsRejectsAnotherThrowable(t *testing.T) {
 func TestCheckVectorCaseAcceptsAFailureThatACaseExpects(t *testing.T) {
 	t.Parallel()
 
-	vectorCase := VectorCaseFixture{ID: "it fails", Fails: true}
+	vectorCase := VectorCaseFixture{ID: failingCaseID, Fails: true}
 
 	defect, err := checkVectorCase(vectorCase, nil, func(any) (any, error) {
 		return nil, errors.New("the operation failed")
@@ -95,7 +100,7 @@ func TestCheckVectorCaseAcceptsAFailureThatACaseExpects(t *testing.T) {
 func TestCheckVectorCaseRejectsASuccessThatACaseExpectsToFail(t *testing.T) {
 	t.Parallel()
 
-	vectorCase := VectorCaseFixture{ID: "it fails", Fails: true}
+	vectorCase := VectorCaseFixture{ID: failingCaseID, Fails: true}
 
 	_, err := checkVectorCase(vectorCase, nil, func(any) (any, error) {
 		return aResult, nil
@@ -304,7 +309,7 @@ func TestResolveFixturesReportsAFixtureThatIsNotThere(t *testing.T) {
 	architecture := t.TempDir()
 	loader := NewVectorLoaderFixture(architecture, filepath.Join(architecture, "parity.json"))
 
-	_, err := loader.ResolveFixtures(httpComponent, map[string]any{fixtureKey: "missing.txt"}, t.TempDir())
+	_, err := loader.ResolveFixtures(httpComponent, map[string]any{fixtureKey: missingFixture}, t.TempDir())
 	if err == nil {
 		t.Fatal("expected a missing fixture to report a failure")
 	}
