@@ -6,7 +6,6 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-// Package contract holds every contract of the log component.
 package contract
 
 import (
@@ -44,16 +43,4 @@ type LoggerContract interface {
 
 	// Emergency writes a message that reports the application is unusable.
 	Emergency(message string, context map[string]any)
-}
-
-type LogConfigContract interface {
-	// GetDefaultLogger returns the binding key of the logger that the
-	// application writes through.
-	GetDefaultLogger() string
-}
-
-type LogStreamConfigContract interface {
-	// GetStreamFilePath returns the file that the logger writes to, and an
-	// empty string where it writes to the standard error of the process.
-	GetStreamFilePath() string
 }

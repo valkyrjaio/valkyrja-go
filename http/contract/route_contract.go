@@ -9,101 +9,8 @@
 package contract
 
 import (
-	containercontract "github.com/valkyrjaio/valkyrja-go/v26/container/contract"
 	"github.com/valkyrjaio/valkyrja-go/v26/http/message/constant"
 )
-
-type CastFunc func(value string) (any, error)
-
-type HttpHandlerFunc func(container containercontract.ContainerContract, route RouteContract) ResponseContract
-
-type RouteFactory func() RouteContract
-
-type StructContract interface {
-	// GetName returns the name of the field.
-	GetName() string
-
-	// GetValue returns the value of the field.
-	GetValue() any
-}
-
-type RequestStructContract interface {
-	StructContract
-
-	// GetDataFromRequest returns the fields that the struct names, read from
-	// the request.
-	GetDataFromRequest(request ServerRequestContract) map[string]any
-
-	// DetermineIfRequestContainsExtraData reports whether the request carries a
-	// field that the struct does not name.
-	DetermineIfRequestContainsExtraData(request ServerRequestContract) bool
-}
-
-type ResponseStructContract interface {
-	StructContract
-
-	// GetStructuredData returns the data in the shape that the struct names. It
-	// keeps every field where includeAll is true.
-	GetStructuredData(data map[string]any, includeAll bool) map[string]any
-}
-
-//nolint:interfacebloat // Parity with the PHP reference implementation.
-type ParameterContract interface {
-	// GetName returns the name of the parameter.
-	GetName() string
-
-	// WithName returns a copy of the parameter under another name.
-	WithName(name string) ParameterContract
-
-	// GetRegex returns the regular expression that the parameter matches.
-	//
-	// Go's regular expressions are RE2, so the pattern carries no delimiter, it
-	// spells a named group `(?P<name>…)`, and it holds no lookahead, no
-	// lookbehind, and no backreference.
-	GetRegex() string
-
-	// WithRegex returns a copy of the parameter for another regular
-	// expression.
-	WithRegex(regex string) ParameterContract
-
-	// HasCast reports whether the parameter casts its value to a type.
-	HasCast() bool
-
-	// GetCast returns what converts the value of the parameter, and nil where
-	// the parameter casts nothing.
-	GetCast() CastFunc
-
-	// WithCast returns a copy of the parameter for another cast.
-	WithCast(cast CastFunc) ParameterContract
-
-	// IsOptional reports whether the path matches without the parameter.
-	IsOptional() bool
-
-	// WithIsOptional returns a copy of the parameter with another optional
-	// flag.
-	WithIsOptional(isOptional bool) ParameterContract
-
-	// ShouldCapture reports whether the router passes the parameter to the
-	// handler.
-	ShouldCapture() bool
-
-	// WithShouldCapture returns a copy of the parameter with another capture
-	// flag.
-	WithShouldCapture(shouldCapture bool) ParameterContract
-
-	// GetDefault returns the value that the router uses where the path carries
-	// none.
-	GetDefault() any
-
-	// WithDefault returns a copy of the parameter for another default value.
-	WithDefault(defaultValue any) ParameterContract
-
-	// GetValue returns the value that the path carried.
-	GetValue() any
-
-	// WithValue returns a copy of the parameter for another value.
-	WithValue(value any) ParameterContract
-}
 
 //nolint:interfacebloat // Parity with the PHP reference implementation.
 type RouteContract interface {
@@ -226,36 +133,4 @@ type RouteContract interface {
 	// WithResponseStruct returns a copy of the route for another response
 	// struct.
 	WithResponseStruct(responseStruct ResponseStructContract) RouteContract
-}
-
-type DynamicRouteContract interface {
-	RouteContract
-
-	// GetRegex returns the regular expression that the whole path matches.
-	GetRegex() string
-
-	// WithRegex returns a copy of the route for another regular expression.
-	WithRegex(regex string) DynamicRouteContract
-
-	// GetParameters returns each parameter of the path.
-	GetParameters() []ParameterContract
-
-	// WithParameters returns a copy of the route with other parameters.
-	WithParameters(parameters ...ParameterContract) DynamicRouteContract
-
-	// WithAddedParameters returns a copy of the route with the parameters
-	// appended.
-	WithAddedParameters(parameters ...ParameterContract) DynamicRouteContract
-
-	// GetParameter returns the parameter under the name. It reports a failure
-	// where the route has no parameter under the name.
-	GetParameter(name string) (ParameterContract, error)
-
-	// HasParameter reports whether the route has a parameter under the name.
-	HasParameter(name string) bool
-}
-
-type HttpRouteProviderContract interface {
-	// GetRoutes returns each route that the component registers.
-	GetRoutes() []RouteContract
 }
