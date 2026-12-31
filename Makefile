@@ -155,10 +155,16 @@ test: ## Run tests with the race detector
 .PHONY: coverage
 coverage: ## Run tests with coverage and fail below COVERAGE_FLOOR
 # `-count=1` because a cached result replays the profile that produced it, and
-# that profile carries the line numbers of the source it was built from. A later
-# edit moves those lines, so a cached profile and a freshly built one describe
-# different blocks, and a merge of the two reports a figure that belongs to
-# neither. The floor then fails, or passes, for a reason that is not the code.
+# that profile carries the line numbers of the source it was built from. A run
+# that mixes cached profiles with fresh ones therefore merges blocks that
+# describe different source, and reports a figure that belongs to neither.
+#
+# The floor then fails, or passes, for a reason that is not the code, and passing
+# is the dangerous direction: `go test` keys its cache on each package's own test
+# sources, so deleting a test rebuilds that package alone, and every other test
+# binary replays a profile that still marks the deleted test's statements as
+# covered. The floor would pass over code whose test is gone, which is the one
+# thing it exists to catch.
 	go test -count=1 -race -covermode=atomic -coverprofile=coverage.out ./...
 # The filter runs on the profile rather than on the package list, so every test
 # still runs, and the report that CI uploads drops the same packages the floor
