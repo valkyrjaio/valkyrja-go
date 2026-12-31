@@ -16,7 +16,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -307,23 +306,16 @@ func (l *VectorLoaderFixture) copyFixture(component string, fixture string, dire
 
 	target = filepath.Join(target, filepath.Base(source))
 
-	reader, err := os.Open(source) //nolint:gosec // The path comes from a vector of the pinned architecture checkout.
+	// A fixture is a small test input, so the copy reads it whole rather than
+	// stream it, which leaves one failure to report for the read and one for the
+	// write.
+	contents, err := os.ReadFile(source) //nolint:gosec // The path comes from a vector of the pinned architecture checkout.
 	if err != nil {
 		return "", fmt.Errorf("cannot copy the fixture %s: %w", source, err)
 	}
 
-	defer func() { _ = reader.Close() }()
-
-	writer, err := os.Create(target) //nolint:gosec // The path is inside a temporary directory of the test.
-	if err != nil {
-		return "", fmt.Errorf("cannot copy the fixture %s: %w", source, err)
-	}
-
-	_, err = io.Copy(writer, reader)
-	closeErr := writer.Close()
-
-	// A failed close can leave a short copy, so it fails the copy as a failed write does.
-	err = errors.Join(err, closeErr)
+	//nolint:gosec // The target is a fresh temporary directory that this call just made.
+	err = os.WriteFile(target, contents, 0o600)
 	if err != nil {
 		return "", fmt.Errorf("cannot copy the fixture %s: %w", source, err)
 	}
