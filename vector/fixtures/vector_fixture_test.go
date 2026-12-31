@@ -50,7 +50,8 @@ func TestCheckVectorThrowsAcceptsTheNamedThrowable(t *testing.T) {
 func TestCheckVectorThrowsReadsTheUnwrapChain(t *testing.T) {
 	t.Parallel()
 
-	wrapped := fmt.Errorf("the dispatcher failed: %w", EventInvalidEventError{})
+	// Every framework throwable is a pointer, so the match must read through one.
+	wrapped := fmt.Errorf("the dispatcher failed: %w", &EventInvalidEventError{})
 
 	err := checkVectorThrows(throwsVectorName, wrapped)
 	if err != nil {
@@ -366,6 +367,21 @@ func TestGetCheckoutChangesListsAChangeUnderComponent(t *testing.T) {
 		t.Fatalf("expected a clean checkout to report no change, and it reported %v", changes)
 	}
 
+	// A change outside `component` changes no case, so the pathspec leaves it out.
+	err = os.WriteFile(filepath.Join(architecture, "README.md"), []byte("a change"), 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	changes, err = loader.GetCheckoutChanges()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(changes) != 0 {
+		t.Fatalf("expected a change outside component to be left out, and it reported %v", changes)
+	}
+
 	err = os.WriteFile(filepath.Join(architecture, "component", "probe.txt"), []byte("a change"), 0o600)
 	if err != nil {
 		t.Fatal(err)
@@ -378,6 +394,66 @@ func TestGetCheckoutChangesListsAChangeUnderComponent(t *testing.T) {
 
 	if len(changes) != 1 {
 		t.Fatalf("expected one change under component, and it reported %v", changes)
+	}
+}
+
+func TestCheckVectorCaseReportsAPanic(t *testing.T) {
+	t.Parallel()
+
+	vectorCase := VectorCaseFixture{ID: "it panics", Compare: compareExact, Expect: "a result"}
+
+	defect, err := checkVectorCase(vectorCase, nil, func(any) (any, error) {
+		panic("the port blew up")
+	})
+	if err == nil {
+		t.Fatalf("expected a panicking operation to fail the case, and it gave defect %q", defect)
+	}
+}
+
+func TestProvideReadsANumberTheWayCompareVectorDoes(t *testing.T) {
+	t.Parallel()
+
+	// A number must decode the same on both sides of the comparison. This reads
+	// `expect` through the loader itself, so the loader's own decoding is what
+	// the case compares against.
+	architecture := t.TempDir()
+	vectorDirectory := filepath.Join(architecture, "component", "probe", "vectors")
+
+	err := os.MkdirAll(vectorDirectory, 0o750)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = os.WriteFile(
+		filepath.Join(vectorDirectory, "message.port.json"),
+		[]byte(`{"operation":"probe.message.port","cases":[{"id":"it is 8080","expect":8080}]}`),
+		0o600,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	manifestPath := filepath.Join(architecture, "parity.json")
+
+	err = os.WriteFile(manifestPath, []byte(`{"vectors":"abc","components":[],"adapters":{}}`), 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	loader := NewVectorLoaderFixture(architecture, manifestPath)
+
+	cases, err := loader.Provide("probe.message.port")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(cases) != 1 {
+		t.Fatalf("expected one case, and it gave %d", len(cases))
+	}
+
+	err = compareVector(cases[0], 8080)
+	if err != nil {
+		t.Errorf("expected the number to compare equal, and it reported: %v", err)
 	}
 }
 
