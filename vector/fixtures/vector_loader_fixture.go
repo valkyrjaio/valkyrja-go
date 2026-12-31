@@ -102,7 +102,7 @@ func NewVectorLoaderFixtureFromEnvironment() (*VectorLoaderFixture, error) {
 
 // GetRepositoryPath returns the absolute path to the root of this repository.
 func GetRepositoryPath() string {
-	// runtime.Caller reports a frame only when that frame is absent, and frame
+	// runtime.Caller reports a failure only when the frame is absent, and frame
 	// zero is this call itself, so the lookup cannot fail and needs no guard.
 	_, file, _, _ := runtime.Caller(0) //nolint:dogsled // Only the file of this frame names the repository.
 
