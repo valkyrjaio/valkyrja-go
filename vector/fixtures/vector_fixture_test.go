@@ -856,3 +856,25 @@ func TestNewVectorLoaderFixtureFromEnvironmentReadsACheckout(t *testing.T) {
 		t.Errorf("expected the case of the named checkout, and it gave %#v", cases)
 	}
 }
+
+func TestCheckVectorCaseDispatchesACaseThatNamesAThrowable(t *testing.T) {
+	t.Parallel()
+
+	vectorCase := VectorCaseFixture{ID: "it throws", Compare: compareExact, Throws: throwsVectorName}
+
+	defect, err := checkVectorCase(vectorCase, nil, func(any) (any, error) {
+		return nil, &EventInvalidEventError{}
+	})
+	if defect != "" || err != nil {
+		t.Errorf("expected the named throwable to pass, and it gave defect %q and error %v", defect, err)
+	}
+
+	// A case that names a throwable compares no result, so an operation that
+	// returns one without failing must still fail the case.
+	_, err = checkVectorCase(vectorCase, nil, func(any) (any, error) {
+		return aResult, nil
+	})
+	if err == nil {
+		t.Fatal("expected an operation that threw nothing to fail a case that names a throwable")
+	}
+}
