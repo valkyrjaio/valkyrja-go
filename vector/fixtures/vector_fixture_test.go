@@ -788,6 +788,16 @@ func TestNewVectorLoaderFixtureFromEnvironmentNeedsACheckout(t *testing.T) {
 		"no path":        "",
 		"no component":   architecture,
 		"path not there": filepath.Join(architecture, "missing"),
+		"component is a file": func() string {
+			directory := t.TempDir()
+
+			err := os.WriteFile(filepath.Join(directory, "component"), []byte("not a directory"), 0o600)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			return directory
+		}(),
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv(PathVariable, path)
@@ -804,7 +814,18 @@ func TestNewVectorLoaderFixtureFromEnvironmentNeedsACheckout(t *testing.T) {
 func TestNewVectorLoaderFixtureFromEnvironmentReadsACheckout(t *testing.T) {
 	architecture := t.TempDir()
 
-	err := os.MkdirAll(filepath.Join(architecture, "component"), 0o750)
+	vectorDirectory := filepath.Join(architecture, "component", "probe", "vectors")
+
+	err := os.MkdirAll(vectorDirectory, 0o750)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = os.WriteFile(
+		filepath.Join(vectorDirectory, "message.port.json"),
+		[]byte(`{"operation":"probe.message.port","cases":[{"id":"it is 8080","expect":8080}]}`),
+		0o600,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -824,10 +845,14 @@ func TestNewVectorLoaderFixtureFromEnvironmentReadsACheckout(t *testing.T) {
 		t.Error("expected the repository that holds the manifest to be found")
 	}
 
-	// The loader reads the checkout the variable names, so an operation with no
-	// vector file there reports that, rather than reading some other checkout.
-	_, err = loader.Provide("probe.message.missing")
-	if !errors.Is(err, ErrNoVectors) {
-		t.Errorf("expected the loader to read the named checkout, and it gave %v", err)
+	// The loader reads the checkout the variable names. Only that checkout holds
+	// this vector file, so finding it tells the named checkout from any other.
+	cases, err := loader.Provide("probe.message.port")
+	if err != nil {
+		t.Fatalf("expected the loader to read the named checkout, and it gave %v", err)
+	}
+
+	if len(cases) != 1 {
+		t.Errorf("expected the case of the named checkout, and it gave %#v", cases)
 	}
 }
