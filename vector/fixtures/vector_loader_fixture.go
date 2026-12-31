@@ -168,7 +168,8 @@ func (l *VectorLoaderFixture) GetPinnedRevision() (string, error) {
 }
 
 // GetCheckoutRevision returns the revision of the architecture checkout, and
-// false when the checkout is not a git checkout of its own.
+// false when git reports nothing usable: the path is no checkout of its own, or
+// a git command failed.
 func (l *VectorLoaderFixture) GetCheckoutRevision() (string, bool) {
 	// A copy inside another repository would report that repository's revision, so the top level must be the checkout.
 	topLevel, err := l.runGit("rev-parse", "--show-toplevel")
@@ -184,8 +185,9 @@ func (l *VectorLoaderFixture) GetCheckoutRevision() (string, bool) {
 	return revision[0], true
 }
 
-// GetCheckoutChanges returns the paths that differ from the checkout's
-// revision.
+// GetCheckoutChanges returns one `git status --porcelain` line for each change
+// under `component`, so a line carries a status code before its path. The
+// vectors live there, and a change elsewhere in the checkout changes no case.
 func (l *VectorLoaderFixture) GetCheckoutChanges() ([]string, error) {
 	return l.runGit("status", "--porcelain", "--", "component")
 }

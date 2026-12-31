@@ -44,14 +44,17 @@ PACKAGE_IDENTIFIER := $(shell sed -n "s/^IDENTIFIER='\\(.*\\)'$$/\\1/p" .github/
 # build). Override only for a local spot check: `make coverage COVERAGE_FLOOR=90`.
 COVERAGE_FLOOR ?= 100
 
-# The path fragment that marks a package as test support. A reusable double lives
-# in a `fixtures` package, and it carries no test of its own: a double exists to
-# serve a test, so a test for a double asserts a test.
+# The path fragment that marks a package as test support. A `fixtures` package
+# holds what serves a test rather than framework code, so the floor is not a
+# statement about it.
 #
-# Go attributes coverage to the package under test. A fixture that every component
-# test exercises therefore still reports 0%, because no test runs inside its own
-# package. Dropping the package from the profile is what keeps the floor a
-# statement about the framework's own code.
+# Go attributes coverage to the package under test. A fixture that every
+# component test exercises therefore still reports 0%, because no test runs
+# inside its own package. Dropping the package from the profile is what keeps the
+# floor a statement about the framework's own code.
+#
+# A fixture that carries logic of its own still gets a test, which runs under
+# `make test` as any other test does.
 COVERAGE_EXCLUDE ?= /fixtures/
 
 .DEFAULT_GOAL := ci
