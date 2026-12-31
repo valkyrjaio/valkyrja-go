@@ -171,6 +171,12 @@ coverage: ## Run tests with coverage and fail below COVERAGE_FLOOR
 # test set runs, so every component test that reaches the harness attributes to
 # it. The framework profile above drops these packages, so the two never double
 # count.
+# `go test -coverpkg` does not fail for a pattern that matches no package, and a
+# profile with no row reads as a package that holds no statement, so the floor
+# would pass while it measured nothing. `go list` fails for such a pattern, so it
+# is what proves the harness is still where this floor looks for it.
+	@go list $(COVERAGE_HARNESS_PACKAGES) > /dev/null \
+		|| { echo 'FAIL  COVERAGE_HARNESS_PACKAGES matches no package'; exit 1; }
 	go test -race -covermode=atomic -coverprofile=$(COVERAGE_HARNESS_PROFILE) \
 		-coverpkg=$(COVERAGE_HARNESS_PACKAGES) ./...
 	go tool cover -func=$(COVERAGE_HARNESS_PROFILE)
