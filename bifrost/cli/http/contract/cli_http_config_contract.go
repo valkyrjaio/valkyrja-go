@@ -8,8 +8,12 @@
 
 package contract
 
+import (
+	applicationcontract "github.com/valkyrjaio/valkyrja-go/v26/application/contract"
+)
+
 type CliHttpConfigContract interface {
-	// GetHttpConfig returns the HTTP config that the CLI boots the HTTP
+	// GetHttpConfig returns the HTTP config that a command boots the HTTP
 	// application with.
-	GetHttpConfig() HttpConfigContract
+	GetHttpConfig() applicationcontract.HttpConfigContract
 }
