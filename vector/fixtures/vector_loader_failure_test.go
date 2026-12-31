@@ -478,3 +478,18 @@ func TestIsSamePathComparesTwoResolvedPaths(t *testing.T) {
 		t.Error("expected a link and its target to match once resolved")
 	}
 }
+
+func TestOutcomeOfVectorCaseFailsADefectOfAnUndeclaredComponent(t *testing.T) {
+	t.Parallel()
+
+	// A gap is what the port has not built. A defect of the test is not a gap, so
+	// it fails even where the manifest declares nothing.
+	outcome, failure := outcomeOfVectorCase(false, "the test maps no value", nil)
+	if outcome != vectorCaseFails {
+		t.Errorf("expected a defect of the test to fail an undeclared component, and it gave outcome %d", outcome)
+	}
+
+	if failure == nil || !strings.Contains(failure.Error(), "the test itself failed") {
+		t.Errorf("expected the failure to name the defect of the test, and it gave %v", failure)
+	}
+}

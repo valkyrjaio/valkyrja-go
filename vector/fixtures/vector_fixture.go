@@ -134,9 +134,13 @@ const (
 // undeclared one reports the failure as a gap, because the port does not claim
 // the component yet.
 func outcomeOfVectorCase(declared bool, defect string, failure error) (vectorCaseOutcome, error) {
-	// A defect of the test is not a result of the operation, so it replaces the failure.
+	// A defect of the test is not a result of the operation, so it fails the case
+	// whether or not the manifest declares the component. A gap is what the port
+	// has not built, and a defect is what the test itself got wrong, so reporting
+	// a defect as a gap would hide a broken consumer behind a component that the
+	// port does not claim yet.
 	if defect != "" {
-		failure = errors.New("the test itself failed, not the operation: " + defect)
+		return vectorCaseFails, errors.New("the test itself failed, not the operation: " + defect)
 	}
 
 	switch {
