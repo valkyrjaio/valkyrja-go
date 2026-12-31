@@ -249,6 +249,12 @@ func TestResolveFixturesCopiesTheFixtureBesideTheTest(t *testing.T) {
 		t.Errorf("expected the copy to hold the fixture, and it held %q", contents)
 	}
 
+	// A consumer reads the name of the fixture, and its extension, so the copy
+	// carries the name that the vector gave.
+	if filepath.Base(path) != fixtureName {
+		t.Errorf("expected the copy to carry the name %q, and it carried %q", fixtureName, filepath.Base(path))
+	}
+
 	// The copy is fresh, so a test that writes to it leaves the checkout alone.
 	if path == source {
 		t.Error("expected a copy, and it returned the fixture of the checkout itself")
