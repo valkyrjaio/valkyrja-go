@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -24,6 +25,7 @@ const (
 	schemeKey        = "scheme"
 	portKey          = "port"
 	secureScheme     = "https"
+	aResult          = "a result"
 	throwsVectorName = "EventInvalidEventException"
 	plainTextType    = "text/plain"
 	fixtureKey       = "fixture"
@@ -96,7 +98,7 @@ func TestCheckVectorCaseRejectsASuccessThatACaseExpectsToFail(t *testing.T) {
 	vectorCase := VectorCaseFixture{ID: "it fails", Fails: true}
 
 	_, err := checkVectorCase(vectorCase, nil, func(any) (any, error) {
-		return "a result", nil
+		return aResult, nil
 	})
 	if err == nil {
 		t.Fatal("expected a case that names fails to reject a successful operation")
@@ -400,7 +402,7 @@ func TestGetCheckoutChangesListsAChangeUnderComponent(t *testing.T) {
 func TestCheckVectorCaseReportsAPanic(t *testing.T) {
 	t.Parallel()
 
-	vectorCase := VectorCaseFixture{ID: "it panics", Compare: compareExact, Expect: "a result"}
+	vectorCase := VectorCaseFixture{ID: "it panics", Compare: compareExact, Expect: aResult}
 
 	defect, err := checkVectorCase(vectorCase, nil, func(any) (any, error) {
 		panic("the port blew up")
@@ -451,9 +453,165 @@ func TestProvideReadsANumberTheWayCompareVectorDoes(t *testing.T) {
 		t.Fatalf("expected one case, and it gave %d", len(cases))
 	}
 
+	// A file that names no `compare` compares exactly, so a wrong value fails.
+	if cases[0].Compare != compareExact {
+		t.Errorf("expected the default comparison to be %q, and it gave %q", compareExact, cases[0].Compare)
+	}
+
 	err = compareVector(cases[0], 8080)
 	if err != nil {
 		t.Errorf("expected the number to compare equal, and it reported: %v", err)
+	}
+}
+
+func TestProvideMarksACaseOfADeclaredComponent(t *testing.T) {
+	t.Parallel()
+
+	// `Declared` is what sends a failure to the failure path instead of the gap
+	// path, so the manifest has to reach the case.
+	architecture := t.TempDir()
+	vectorDirectory := filepath.Join(architecture, "component", "probe", "vectors")
+
+	err := os.MkdirAll(vectorDirectory, 0o750)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = os.WriteFile(filepath.Join(vectorDirectory, "message.port.json"), []byte(`{"operation":"probe.message.port","cases":[{"id":"it is 8080","expect":8080}]}`), 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	manifestPath := filepath.Join(architecture, "parity.json")
+
+	err = os.WriteFile(manifestPath, []byte(`{"vectors":"abc","components":["probe"],"adapters":{}}`), 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cases, err := NewVectorLoaderFixture(architecture, manifestPath).Provide("probe.message.port")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(cases) != 1 || cases[0].Declared != true {
+		t.Fatalf("expected Declared to be true, and it gave %#v", cases)
+	}
+}
+
+func TestProvideLeavesACaseOfAnUndeclaredComponentUnmarked(t *testing.T) {
+	t.Parallel()
+
+	architecture := t.TempDir()
+	vectorDirectory := filepath.Join(architecture, "component", "probe", "vectors")
+
+	err := os.MkdirAll(vectorDirectory, 0o750)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = os.WriteFile(filepath.Join(vectorDirectory, "message.port.json"), []byte(`{"operation":"probe.message.port","cases":[{"id":"it is 8080","expect":8080}]}`), 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	manifestPath := filepath.Join(architecture, "parity.json")
+
+	err = os.WriteFile(manifestPath, []byte(`{"vectors":"abc","components":[],"adapters":{}}`), 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cases, err := NewVectorLoaderFixture(architecture, manifestPath).Provide("probe.message.port")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(cases) != 1 || cases[0].Declared != false {
+		t.Fatalf("expected Declared to be false, and it gave %#v", cases)
+	}
+}
+
+func TestCheckVectorCaseReportsAConsumerDefect(t *testing.T) {
+	t.Parallel()
+
+	// A consumer defect is the test misreading the vector, not a result of the
+	// operation, so it is reported rather than compared.
+	vectorCase := VectorCaseFixture{ID: "it misreads", Compare: compareExact, Expect: aResult}
+
+	defect, err := checkVectorCase(vectorCase, nil, func(any) (any, error) {
+		panic(consumerDefect{message: "the test maps no value to the case name"})
+	})
+	if err != nil {
+		t.Fatalf("expected no failure of the operation, and it reported: %v", err)
+	}
+
+	if defect == "" {
+		t.Fatal("expected the defect of the test to be reported")
+	}
+}
+
+func TestCheckVectorThrowsReadsAJoinedError(t *testing.T) {
+	t.Parallel()
+
+	joined := errors.Join(errors.New("another failure"), &EventInvalidEventError{})
+
+	err := checkVectorThrows(throwsVectorName, joined)
+	if err != nil {
+		t.Errorf("expected a joined throwable to match, and it reported: %v", err)
+	}
+}
+
+func TestOutcomeOfVectorCasePassesWhenNothingFailed(t *testing.T) {
+	t.Parallel()
+
+	outcome, failure := outcomeOfVectorCase(true, "", nil)
+	if outcome != vectorCasePasses || failure != nil {
+		t.Errorf("expected a pass, and it gave outcome %d and failure %v", outcome, failure)
+	}
+}
+
+func TestOutcomeOfVectorCaseFailsADeclaredComponent(t *testing.T) {
+	t.Parallel()
+
+	// This is the rule the manifest exists for: a declared component fails.
+	outcome, failure := outcomeOfVectorCase(true, "", errors.New("the case failed"))
+	if outcome != vectorCaseFails {
+		t.Errorf("expected a declared component to fail, and it gave outcome %d", outcome)
+	}
+
+	if failure == nil {
+		t.Error("expected the failure to be reported with the outcome")
+	}
+}
+
+func TestOutcomeOfVectorCaseReportsAGapForAnUndeclaredComponent(t *testing.T) {
+	t.Parallel()
+
+	outcome, failure := outcomeOfVectorCase(false, "", errors.New("the case failed"))
+	if outcome != vectorCaseIsAGap {
+		t.Errorf("expected an undeclared component to report a gap, and it gave outcome %d", outcome)
+	}
+
+	if failure == nil {
+		t.Error("expected the failure to be reported with the gap")
+	}
+}
+
+func TestOutcomeOfVectorCaseReportsADefectOfTheTestItself(t *testing.T) {
+	t.Parallel()
+
+	outcome, failure := outcomeOfVectorCase(true, "the test maps no value", nil)
+	if outcome != vectorCaseFails {
+		t.Errorf("expected a defect of the test to fail a declared component, and it gave outcome %d", outcome)
+	}
+
+	if failure == nil {
+		t.Fatal("expected the defect to be reported as the failure")
+	}
+
+	if !strings.Contains(failure.Error(), "the test itself failed") {
+		t.Errorf("expected the failure to name the defect of the test, and it said %q", failure)
 	}
 }
 
