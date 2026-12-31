@@ -171,10 +171,6 @@ coverage: ## Run tests with coverage and fail below COVERAGE_FLOOR
 # test set runs, so every component test that reaches the harness attributes to
 # it. The framework profile above drops these packages, so the two never double
 # count.
-#
-# Warning: the Coveralls upload in the shared workflow reads `coverage.out` only,
-# so this profile gates the build and does not reach the report. Changing that
-# needs the shared workflow in the `.github` repository.
 	go test -race -covermode=atomic -coverprofile=$(COVERAGE_HARNESS_PROFILE) \
 		-coverpkg=$(COVERAGE_HARNESS_PACKAGES) ./...
 	go tool cover -func=$(COVERAGE_HARNESS_PROFILE)
