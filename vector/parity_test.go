@@ -77,6 +77,13 @@ func TestTheCheckoutIsAtThePinnedRevision(t *testing.T) {
 
 	revision, ok := loader.GetCheckoutRevision()
 	if !ok {
+		// A local run may point at a plain copy of the checkout, which carries no
+		// revision to compare. CI clones at the pin, so a skip there would report
+		// a pin nothing checked.
+		if os.Getenv("CI") != "" {
+			t.Fatal("Git reported no revision for the architecture checkout, so CI cannot check the pin.")
+		}
+
 		t.Skip("Git reported no revision for the architecture checkout, so the pin cannot be compared.")
 	}
 
