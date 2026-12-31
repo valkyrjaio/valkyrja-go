@@ -37,7 +37,7 @@ const (
 
 	ErrorMessageEntityNotExists = "This field must not match an existing entity."
 
-	ErrorMessageStringAlpha = "This field must be alphanumeric."
+	ErrorMessageStringAlpha = "This field must contain only letters."
 
 	ErrorMessageStringContains = "This field must contain another string."
 
