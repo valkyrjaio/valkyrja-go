@@ -29,46 +29,94 @@ type consumerDefect struct {
 	message string
 }
 
+// VectorTestFixture is what the harness needs of a test. `*testing.T` satisfies
+// it, and a test of the harness passes a double, so each report the harness
+// makes is readable instead of ending the test that reads it.
+type VectorTestFixture interface {
+	Helper()
+	TempDir() string
+	Fatal(arguments ...any)
+	Fatalf(format string, arguments ...any)
+	Skip(arguments ...any)
+}
+
 // RunVectors runs each case of one operation as a subtest, against a function
 // that calls this port's code.
 func RunVectors(t *testing.T, operation string, run VectorRunFixture) {
 	t.Helper()
 
-	loader, err := NewVectorLoaderFixtureFromEnvironment()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	cases, err := loader.Provide(operation)
-	if err != nil {
-		t.Fatal(err)
-	}
+	loader, cases := provideVectors(t, operation)
 
 	for _, vectorCase := range cases {
 		t.Run(vectorCase.ID, func(t *testing.T) {
 			t.Parallel()
 
-			input, err := loader.ResolveFixtures(vectorCase.Component, vectorCase.Input, t.TempDir())
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			defect, failure := checkVectorCase(vectorCase, input, run)
-
-			outcome, failure := outcomeOfVectorCase(vectorCase.Declared, defect, failure)
-
-			switch outcome {
-			case vectorCasePasses:
-				return
-			case vectorCaseFails:
-				t.Fatal(failure)
-			case vectorCaseIsAGap:
-				t.Skip("Gap: parity.json does not declare this component. " + failure.Error())
-			default:
-				// An outcome with no branch would pass the case, which is what a vector must never do.
-				t.Fatalf("the harness does not handle the outcome %d", outcome)
-			}
+			runVectorCase(t, loader, vectorCase, run)
 		})
+	}
+}
+
+// provideVectors reads the cases of one operation, and reports a loader that
+// cannot read them.
+func provideVectors(t VectorTestFixture, operation string) (*VectorLoaderFixture, []VectorCaseFixture) {
+	t.Helper()
+
+	loader, err := NewVectorLoaderFixtureFromEnvironment()
+	if err != nil {
+		t.Fatal(err)
+
+		return nil, nil
+	}
+
+	cases, err := loader.Provide(operation)
+	if err != nil {
+		t.Fatal(err)
+
+		return nil, nil
+	}
+
+	return loader, cases
+}
+
+// runVectorCase runs one case, and reports its result as a pass, a failure or a
+// gap.
+func runVectorCase(
+	t VectorTestFixture,
+	loader *VectorLoaderFixture,
+	vectorCase VectorCaseFixture,
+	run VectorRunFixture,
+) {
+	t.Helper()
+
+	input, err := loader.ResolveFixtures(vectorCase.Component, vectorCase.Input, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+
+		return
+	}
+
+	defect, failure := checkVectorCase(vectorCase, input, run)
+
+	outcome, failure := outcomeOfVectorCase(vectorCase.Declared, defect, failure)
+
+	reportVectorOutcome(t, outcome, failure)
+}
+
+// reportVectorOutcome reports an outcome to the test, as a pass, a failure or a
+// gap.
+func reportVectorOutcome(t VectorTestFixture, outcome vectorCaseOutcome, failure error) {
+	t.Helper()
+
+	switch outcome {
+	case vectorCasePasses:
+		return
+	case vectorCaseFails:
+		t.Fatal(failure)
+	case vectorCaseIsAGap:
+		t.Skip("Gap: parity.json does not declare this component. " + failure.Error())
+	default:
+		// An outcome with no branch would pass the case, which is what a vector must never do.
+		t.Fatalf("the harness does not handle the outcome %d", outcome)
 	}
 }
 
