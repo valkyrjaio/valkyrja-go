@@ -385,3 +385,96 @@ func TestNormalizeVectorReportsAResultTheDecoderRejects(t *testing.T) {
 		t.Errorf("expected the failure to name the result, and it gave %v", err)
 	}
 }
+
+func TestGetCheckoutRevisionReportsACheckoutNestedInAnotherRepository(t *testing.T) {
+	t.Parallel()
+
+	// A copy of the vectors inside another repository has that repository's top
+	// level, so its revision belongs to that repository and not to the vectors.
+	outer := newGitCheckoutFixture(t)
+	nested := filepath.Join(outer, "architecture")
+
+	err := os.MkdirAll(filepath.Join(nested, "component"), 0o750)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	loader := NewVectorLoaderFixture(nested, filepath.Join(nested, "parity.json"))
+
+	revision, ok := loader.GetCheckoutRevision()
+	if ok {
+		t.Errorf("expected no revision for a directory inside another repository, and it gave %q", revision)
+	}
+}
+
+func TestGetCheckoutRevisionReadsACheckoutReachedThroughASymbolicLink(t *testing.T) {
+	t.Parallel()
+
+	// Git reports the resolved top level, so a path that reaches the checkout
+	// through a link still names the same checkout.
+	checkout := newGitCheckoutFixture(t)
+	link := filepath.Join(t.TempDir(), "link")
+
+	err := os.Symlink(checkout, link)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	loader := NewVectorLoaderFixture(link, filepath.Join(link, "parity.json"))
+
+	revision, ok := loader.GetCheckoutRevision()
+	if !ok {
+		t.Error("expected the revision of the checkout the link names")
+	}
+
+	if ok && len(revision) == 0 {
+		t.Error("expected the revision to name a commit")
+	}
+}
+
+func TestIsSamePathReportsAPathThatCannotBeResolved(t *testing.T) {
+	t.Parallel()
+
+	directory := t.TempDir()
+	missing := filepath.Join(directory, "missing")
+
+	// Each operand of the comparison answers for itself, so an unresolved path on
+	// either side reports no match.
+	if isSamePath(missing, directory) {
+		t.Error("expected no match where the first path cannot be resolved")
+	}
+
+	if isSamePath(directory, missing) {
+		t.Error("expected no match where the second path cannot be resolved")
+	}
+
+	if isSamePath(missing, missing) {
+		t.Error("expected no match where neither path can be resolved")
+	}
+}
+
+func TestIsSamePathComparesTwoResolvedPaths(t *testing.T) {
+	t.Parallel()
+
+	first := t.TempDir()
+	second := t.TempDir()
+
+	if isSamePath(first, second) {
+		t.Error("expected two different directories not to match")
+	}
+
+	if !isSamePath(first, first) {
+		t.Error("expected a directory to match itself")
+	}
+
+	link := filepath.Join(t.TempDir(), "link")
+
+	err := os.Symlink(first, link)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !isSamePath(link, first) {
+		t.Error("expected a link and its target to match once resolved")
+	}
+}
