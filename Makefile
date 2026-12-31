@@ -154,7 +154,12 @@ test: ## Run tests with the race detector
 
 .PHONY: coverage
 coverage: ## Run tests with coverage and fail below COVERAGE_FLOOR
-	go test -race -covermode=atomic -coverprofile=coverage.out ./...
+# `-count=1` because a cached result replays the profile that produced it, and
+# that profile carries the line numbers of the source it was built from. A later
+# edit moves those lines, so a cached profile and a freshly built one describe
+# different blocks, and a merge of the two reports a figure that belongs to
+# neither. The floor then fails, or passes, for a reason that is not the code.
+	go test -count=1 -race -covermode=atomic -coverprofile=coverage.out ./...
 # The filter runs on the profile rather than on the package list, so every test
 # still runs, and the report that CI uploads drops the same packages the floor
 # drops.
@@ -177,7 +182,7 @@ coverage: ## Run tests with coverage and fail below COVERAGE_FLOOR
 # is what proves the harness is still where this floor looks for it.
 	@go list $(COVERAGE_HARNESS_PACKAGES) > /dev/null \
 		|| { echo 'FAIL  COVERAGE_HARNESS_PACKAGES matches no package'; exit 1; }
-	go test -race -covermode=atomic -coverprofile=$(COVERAGE_HARNESS_PROFILE) \
+	go test -count=1 -race -covermode=atomic -coverprofile=$(COVERAGE_HARNESS_PROFILE) \
 		-coverpkg=$(COVERAGE_HARNESS_PACKAGES) ./...
 	go tool cover -func=$(COVERAGE_HARNESS_PROFILE)
 	$(call check_coverage_floor,$(COVERAGE_HARNESS_PROFILE),$(COVERAGE_HARNESS_FLOOR),the test vector harness)
