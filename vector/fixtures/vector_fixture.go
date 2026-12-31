@@ -130,9 +130,9 @@ const (
 )
 
 // outcomeOfVectorCase reports what a case's result makes the test do, and the
-// failure to report with it. A declared component fails on a failing case. An
-// undeclared one reports the failure as a gap, because the port does not claim
-// the component yet.
+// failure to report with it. A defect of the test fails the case. A declared
+// component fails on a failing case. An undeclared one reports the failure as a
+// gap, because the port does not claim the component yet.
 func outcomeOfVectorCase(declared bool, defect string, failure error) (vectorCaseOutcome, error) {
 	// A defect of the test is not a result of the operation, so it fails the case
 	// whether or not the manifest declares the component. A gap is what the port
