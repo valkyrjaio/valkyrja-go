@@ -44,6 +44,12 @@ func RunVectors(t *testing.T, operation string, run VectorRunFixture) {
 		t.Fatal(err)
 	}
 
+	// A vector file that holds no case would run no subtest and report a pass, so the
+	// operation would read as consumed while nothing asserted anything.
+	if len(cases) == 0 {
+		t.Fatalf("the vector file for `%s` holds no case", operation)
+	}
+
 	for _, vectorCase := range cases {
 		t.Run(vectorCase.ID, func(t *testing.T) {
 			t.Parallel()
