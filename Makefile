@@ -85,16 +85,14 @@ COVERAGE_HARNESS_FLOOR ?= 100
 # inside a covered statement stays invisible here and is a review concern (see
 # architecture/language/go/AGENTS.md).
 #
-# A package of nothing but constants has no statements at all, and `go tool cover`
-# prints "total: (statements) 0.0%" for that — identical to genuinely covering
-# nothing. Counting the per-function rows tells the two apart: no rows means there
-# was nothing to cover, which is a pass, not a 0% failure.
+# A profile whose packages hold no statement prints the same "total: (statements)
+# 0.0%" as one that covers nothing, so the row count tells them apart, and no row fails.
 define check_coverage_floor
 @go tool cover -func=$(1) | awk -v floor='$(2)' -v subject='$(3)' ' \
 	/^total:/ { total = $$3; next } \
 	{ rows++ } \
 	END { \
-		if (rows == 0) { printf "No statements to cover in %s; nothing to enforce.\n", subject; exit 0 } \
+		if (rows == 0) { printf "FAIL  the profile for %s holds no row, so the floor measured nothing\n", subject; exit 1 } \
 		sub(/%$$/, "", total); \
 		if (total + 0 < floor + 0) { \
 			printf "FAIL  %s statement coverage %.1f%% < %.1f%%\n", subject, total, floor; exit 1 \
@@ -182,11 +180,12 @@ coverage: ## Run tests with coverage and fail below COVERAGE_FLOOR
 # test set runs, so every component test that reaches the harness attributes to
 # it. The framework profile above drops these packages, so the two never double
 # count.
-# `go test -coverpkg` does not fail for a pattern that matches no package, and a
-# profile with no row reads as a package that holds no statement, so the floor
-# would pass while it measured nothing. `go list` fails for such a pattern, so it
-# is what proves the harness is still where this floor looks for it.
-	@go list $(COVERAGE_HARNESS_PACKAGES) > /dev/null \
+# `go test -coverpkg` accepts a pattern that measures nothing. This check reports a
+# pattern that it cannot list, or that matched no package; the floor reports the rest.
+	@packages="$$(go list $(COVERAGE_HARNESS_PACKAGES))"; \
+		test $$? -eq 0 \
+		|| { echo 'FAIL  COVERAGE_HARNESS_PACKAGES could not be listed'; exit 1; }; \
+		test -n "$$packages" \
 		|| { echo 'FAIL  COVERAGE_HARNESS_PACKAGES matches no package'; exit 1; }
 	go test -count=1 -race -covermode=atomic -coverprofile=$(COVERAGE_HARNESS_PROFILE) \
 		-coverpkg=$(COVERAGE_HARNESS_PACKAGES) ./...
