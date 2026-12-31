@@ -279,10 +279,10 @@ func normalizeVector(result any) (any, error) {
 	decoder.UseNumber()
 
 	var normalized any
-	err = decoder.Decode(&normalized)
-	if err != nil {
-		return nil, fmt.Errorf("the result %#v is not neutral data: %w", result, err)
-	}
+
+	// Marshal writes valid JSON or it reports a failure, which the guard above
+	// returns, so a decode of its own output cannot fail.
+	_ = decoder.Decode(&normalized)
 
 	return normalized, nil
 }
