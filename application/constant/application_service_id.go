@@ -32,10 +32,6 @@ const (
 	// HttpConfigContractServiceID is the binding key for the HTTP config.
 	HttpConfigContractServiceID = "valkyrja.application.data.HttpConfigContract"
 
-	// CliHttpConfigContractServiceID is the binding key for the HTTP config
-	// that the CLI boots the HTTP application with.
-	CliHttpConfigContractServiceID = "valkyrja.application.data.CliHttpConfigContract"
-
 	// ConfigServiceID is the binding key for the default config.
 	ConfigServiceID = "valkyrja.application.data.Config"
 )
