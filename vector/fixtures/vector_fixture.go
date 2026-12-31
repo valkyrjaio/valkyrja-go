@@ -61,20 +61,46 @@ func RunVectors(t *testing.T, operation string, run VectorRunFixture) {
 
 			defect, failure := checkVectorCase(vectorCase, input, run)
 
-			if defect != "" {
-				failure = errors.New("the test itself failed, not the operation: " + defect)
-			}
+			outcome, failure := outcomeOfVectorCase(vectorCase.Declared, defect, failure)
 
-			switch {
-			case failure == nil:
+			switch outcome {
+			case vectorCasePasses:
 				return
-			case vectorCase.Declared:
+			case vectorCaseFails:
 				t.Fatal(failure)
-			default:
-				// A component that parity.json does not declare is a gap: its failures are reported, not failed.
+			case vectorCaseIsAGap:
 				t.Skip("Gap: parity.json does not declare this component. " + failure.Error())
 			}
 		})
+	}
+}
+
+// vectorCaseOutcome is what the result of a case makes the test do.
+type vectorCaseOutcome int
+
+const (
+	vectorCasePasses vectorCaseOutcome = iota
+	vectorCaseFails
+	vectorCaseIsAGap
+)
+
+// outcomeOfVectorCase reports what a case's result makes the test do, and the
+// failure to report with it. A declared component fails on a failing case. An
+// undeclared one reports the failure as a gap, because the port does not claim
+// the component yet.
+func outcomeOfVectorCase(declared bool, defect string, failure error) (vectorCaseOutcome, error) {
+	// A defect of the test is not a result of the operation, so it replaces the failure.
+	if defect != "" {
+		failure = errors.New("the test itself failed, not the operation: " + defect)
+	}
+
+	switch {
+	case failure == nil:
+		return vectorCasePasses, nil
+	case declared:
+		return vectorCaseFails, failure
+	default:
+		return vectorCaseIsAGap, failure
 	}
 }
 
