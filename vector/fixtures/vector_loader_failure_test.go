@@ -339,7 +339,13 @@ func TestCopyFixtureReportsAWriteThatFails(t *testing.T) {
 	original := writeFixtureFile
 	t.Cleanup(func() { writeFixtureFile = original })
 
-	writeFixtureFile = func(string, []byte, os.FileMode) error { return errNoSpace }
+	var mode os.FileMode
+
+	writeFixtureFile = func(_ string, _ []byte, written os.FileMode) error {
+		mode = written
+
+		return errNoSpace
+	}
 
 	loader := NewVectorLoaderFixture(architecture, filepath.Join(architecture, "parity.json"))
 
@@ -350,6 +356,12 @@ func TestCopyFixtureReportsAWriteThatFails(t *testing.T) {
 
 	if !errors.Is(err, errNoSpace) {
 		t.Errorf("expected the write failure to be wrapped, and it gave %v", err)
+	}
+
+	// gosec reads the mode of a write it can resolve, and it resolves no call
+	// through a variable, so the mode is asserted here in its place.
+	if mode != 0o600 {
+		t.Errorf("expected the copy to be written with mode 0600, and it used %v", mode)
 	}
 }
 
