@@ -10,11 +10,15 @@ package fixtures
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+// errNoSpace stands in for the failure a full filesystem reports.
+var errNoSpace = errors.New("no space left on device")
 
 // newManifestFixture writes a manifest and returns a loader that reads it.
 func newManifestFixture(t *testing.T, architecture string) *VectorLoaderFixture {
@@ -312,5 +316,60 @@ func TestCheckVectorCaseReportsAnErrorACaseDoesNotExpect(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "the operation returned an error") {
 		t.Errorf("expected the unexpected error to be reported, and it gave %v", err)
+	}
+}
+
+func TestCopyFixtureReportsAWriteThatFails(t *testing.T) {
+	// The write fails for a full, read-only or failing filesystem, which no input
+	// reaches, so the test replaces the write itself. It therefore does not run in
+	// parallel with another test of the copy.
+	architecture := t.TempDir()
+	fixtureDirectory := filepath.Join(architecture, "component", httpComponent, "fixtures")
+
+	err := os.MkdirAll(fixtureDirectory, 0o750)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = os.WriteFile(filepath.Join(fixtureDirectory, fixtureName), []byte("a body"), 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	original := writeFixtureFile
+	t.Cleanup(func() { writeFixtureFile = original })
+
+	writeFixtureFile = func(string, []byte, os.FileMode) error { return errNoSpace }
+
+	loader := NewVectorLoaderFixture(architecture, filepath.Join(architecture, "parity.json"))
+
+	_, err = loader.copyFixture(httpComponent, fixtureName, t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), "cannot copy the fixture") {
+		t.Errorf("expected the failed write to be reported, and it gave %v", err)
+	}
+
+	if !errors.Is(err, errNoSpace) {
+		t.Errorf("expected the write failure to be wrapped, and it gave %v", err)
+	}
+}
+
+func TestNormalizeVectorReportsAResultTheDecoderRejects(t *testing.T) {
+	t.Parallel()
+
+	// Marshal has no nesting limit and the decoder has one, so a result nested
+	// past that limit encodes and then fails to decode.
+	var deep any = "leaf"
+
+	for range 20000 {
+		deep = []any{deep}
+	}
+
+	normalized, err := normalizeVector(deep)
+	if err == nil {
+		t.Fatalf("expected the rejected result to be reported, and it gave %#v", normalized)
+	}
+
+	if !strings.Contains(err.Error(), "not neutral data") {
+		t.Errorf("expected the failure to name the result, and it gave %v", err)
 	}
 }
