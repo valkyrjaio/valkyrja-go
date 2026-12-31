@@ -44,19 +44,64 @@ PACKAGE_IDENTIFIER := $(shell sed -n "s/^IDENTIFIER='\\(.*\\)'$$/\\1/p" .github/
 # build). Override only for a local spot check: `make coverage COVERAGE_FLOOR=90`.
 COVERAGE_FLOOR ?= 100
 
-# The path fragment that marks a package as test support. A `fixtures` package
-# holds what serves a test rather than framework code, so the floor is not a
-# statement about it.
+# The path fragment that marks a package as test support, and drops it from the
+# framework profile.
 #
 # Go attributes coverage to the package under test. A fixture that every
-# component test exercises therefore still reports 0%, because no test runs
-# inside its own package. Dropping the package from the profile is what keeps the
-# floor a statement about the framework's own code.
+# component test exercises therefore reports 0% in a run of the whole module,
+# because no test runs inside the fixture's own package. Dropping those packages
+# is what keeps the framework profile a statement about the framework's own code,
+# rather than a figure that an artifact of the tool decides.
 #
-# A fixture that carries logic of its own still gets a test. That test runs with
-# every other test, under `test` and under `coverage` alike; only the fixture's
-# own coverage is left out of the floor.
+# Every fixture still runs under `test` and under `coverage` alike. The harness
+# below is the one whose own coverage is measured, and a fixture this pattern
+# drops carries no logic of its own to measure.
 COVERAGE_EXCLUDE ?= /fixtures/
+
+# The test vector harness carries logic of its own — it compares a result, walks
+# an error chain, copies a fixture and reads a checkout — so it answers for its
+# own coverage, and `COVERAGE_EXCLUDE` above drops it from the framework profile.
+#
+# It takes a profile of its own because it needs `-coverpkg`. Its callers are the
+# component tests, so a run of the whole module attributes its statements to no
+# test at all. `-coverpkg` attributes them to every test that reaches them, which
+# is what measures the harness honestly.
+#
+# The framework keeps the profile it has, measured without `-coverpkg`, so that
+# one package's test cannot cover a framework function for another package and
+# hide that the function has no test of its own. Each profile carries one floor,
+# and `coverage` fails when either floor fails.
+COVERAGE_HARNESS_PACKAGES ?= ./vector/fixtures/...
+COVERAGE_HARNESS_PROFILE ?= coverage-harness.out
+COVERAGE_HARNESS_FLOOR ?= 100
+
+# The floor check for one profile: $(1) is the profile, $(2) the floor, $(3) what
+# the profile measures.
+#
+# `go tool cover` only reports and always exits 0, so without this the profile was
+# generated and then ignored — a run at 55% passed exactly like one at 100%.
+#
+# Statement coverage only: Go has no native branch coverage, so an untested branch
+# inside a covered statement stays invisible here and is a review concern (see
+# architecture/language/go/AGENTS.md).
+#
+# A package of nothing but constants has no statements at all, and `go tool cover`
+# prints "total: (statements) 0.0%" for that — identical to genuinely covering
+# nothing. Counting the per-function rows tells the two apart: no rows means there
+# was nothing to cover, which is a pass, not a 0% failure.
+define check_coverage_floor
+@go tool cover -func=$(1) | awk -v floor='$(2)' -v subject='$(3)' ' \
+	/^total:/ { total = $$3; next } \
+	{ rows++ } \
+	END { \
+		if (rows == 0) { printf "No statements to cover in %s; nothing to enforce.\n", subject; exit 0 } \
+		sub(/%$$/, "", total); \
+		if (total + 0 < floor + 0) { \
+			printf "FAIL  %s statement coverage %.1f%% < %.1f%%\n", subject, total, floor; exit 1 \
+		} \
+		printf "PASS  %s statement coverage %.1f%% >= %.1f%%\n", subject, total, floor \
+	}'
+endef
 
 .DEFAULT_GOAL := ci
 
@@ -121,28 +166,19 @@ coverage: ## Run tests with coverage and fail below COVERAGE_FLOOR
 	@awk -v exclude='$(COVERAGE_EXCLUDE)' 'index($$0, exclude) == 0' coverage.out > coverage.out.filtered \
 		&& mv coverage.out.filtered coverage.out
 	go tool cover -func=coverage.out
-# `go tool cover` only reports and always exits 0, so without this the profile was
-# generated and then ignored — a run at 55% passed exactly like one at 100%.
+	$(call check_coverage_floor,coverage.out,$(COVERAGE_FLOOR),the framework)
+# The harness profile. `-coverpkg` instruments the harness alone, and the whole
+# test set runs, so every component test that reaches the harness attributes to
+# it. The framework profile above drops these packages, so the two never double
+# count.
 #
-# Statement coverage only: Go has no native branch coverage, so an untested branch
-# inside a covered statement stays invisible here and is a review concern (see
-# architecture/go/AGENTS.md).
-#
-# A package of nothing but constants has no statements at all, and `go tool cover`
-# prints "total: (statements) 0.0%" for that — identical to genuinely covering
-# nothing. Counting the per-function rows tells the two apart: no rows means there
-# was nothing to cover, which is a pass, not a 0% failure.
-	@go tool cover -func=coverage.out | awk -v floor='$(COVERAGE_FLOOR)' ' \
-		/^total:/ { total = $$3; next } \
-		{ rows++ } \
-		END { \
-			if (rows == 0) { print "No statements to cover; nothing to enforce."; exit 0 } \
-			sub(/%$$/, "", total); \
-			if (total + 0 < floor + 0) { \
-				printf "FAIL  statement coverage %.1f%% < %.1f%%\n", total, floor; exit 1 \
-			} \
-			printf "PASS  statement coverage %.1f%% >= %.1f%%\n", total, floor \
-		}'
+# Warning: the Coveralls upload in the shared workflow reads `coverage.out` only,
+# so this profile gates the build and does not reach the report. Changing that
+# needs the shared workflow in the `.github` repository.
+	go test -race -covermode=atomic -coverprofile=$(COVERAGE_HARNESS_PROFILE) \
+		-coverpkg=$(COVERAGE_HARNESS_PACKAGES) ./...
+	go tool cover -func=$(COVERAGE_HARNESS_PROFILE)
+	$(call check_coverage_floor,$(COVERAGE_HARNESS_PROFILE),$(COVERAGE_HARNESS_FLOOR),the test vector harness)
 
 .PHONY: fmt
 fmt: ## Format the codebase
