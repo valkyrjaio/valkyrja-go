@@ -294,6 +294,13 @@ func (l *VectorLoaderFixture) ResolveFixtures(component string, input any, direc
 	}
 }
 
+// writeFixtureFile writes the copy of a fixture. No input reaches a failed write,
+// because the directory is one that this package just created and the name is
+// that of a file it just read. A full, read-only or failing filesystem is what
+// fails the write, so a test replaces this variable to reach the guard that
+// reports it.
+var writeFixtureFile = os.WriteFile
+
 // copyFixture copies one fixture into a new directory, and returns the path of
 // the copy.
 func (l *VectorLoaderFixture) copyFixture(component string, fixture string, directory string) (string, error) {
@@ -314,8 +321,7 @@ func (l *VectorLoaderFixture) copyFixture(component string, fixture string, dire
 		return "", fmt.Errorf("cannot copy the fixture %s: %w", source, err)
 	}
 
-	//nolint:gosec // The target is a fresh temporary directory that this call just made.
-	err = os.WriteFile(target, contents, 0o600)
+	err = writeFixtureFile(target, contents, 0o600)
 	if err != nil {
 		return "", fmt.Errorf("cannot copy the fixture %s: %w", source, err)
 	}
