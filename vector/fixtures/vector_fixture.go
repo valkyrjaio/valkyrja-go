@@ -328,9 +328,12 @@ func normalizeVector(result any) (any, error) {
 
 	var normalized any
 
-	// Marshal writes valid JSON or it reports a failure, which the guard above
-	// returns, so a decode of its own output cannot fail.
-	_ = decoder.Decode(&normalized)
+	// Marshal has no nesting limit and the decoder has one, so Marshal can write
+	// JSON that a decode of its own output rejects.
+	err = decoder.Decode(&normalized)
+	if err != nil {
+		return nil, fmt.Errorf("the result %#v is not neutral data: %w", result, err)
+	}
 
 	return normalized, nil
 }
