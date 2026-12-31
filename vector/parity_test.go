@@ -70,6 +70,13 @@ func getConsumedOperations(t *testing.T) []string {
 	return operations
 }
 
+// isContinuousIntegration reports whether the tests run in CI. A local run may
+// point at a plain copy of the checkout, which carries no revision to compare.
+// CI clones at the pin, so a skip there would report a pin that nothing checked.
+func isContinuousIntegration() bool {
+	return os.Getenv("CI") != ""
+}
+
 func TestTheCheckoutIsAtThePinnedRevision(t *testing.T) {
 	t.Parallel()
 
@@ -77,10 +84,7 @@ func TestTheCheckoutIsAtThePinnedRevision(t *testing.T) {
 
 	revision, ok := loader.GetCheckoutRevision()
 	if !ok {
-		// A local run may point at a plain copy of the checkout, which carries no
-		// revision to compare. CI clones at the pin, so a skip there would report
-		// a pin nothing checked.
-		if os.Getenv("CI") != "" {
+		if isContinuousIntegration() {
 			t.Fatal("Git reported no revision for the architecture checkout, so CI cannot check the pin.")
 		}
 
@@ -176,5 +180,19 @@ func TestEveryOperationHasAConsumer(t *testing.T) {
 				t.Errorf("No test consumes: %s", strings.Join(missing, ", "))
 			}
 		})
+	}
+}
+
+func TestContinuousIntegrationIsReadFromTheEnvironment(t *testing.T) {
+	t.Setenv("CI", "true")
+
+	if !isContinuousIntegration() {
+		t.Error("expected a set CI variable to mark the run as CI")
+	}
+
+	t.Setenv("CI", "")
+
+	if isContinuousIntegration() {
+		t.Error("expected an empty CI variable to mark the run as local")
 	}
 }
