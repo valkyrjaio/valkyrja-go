@@ -689,3 +689,145 @@ func newGitCheckoutFixture(t *testing.T) string {
 
 	return directory
 }
+
+// recoverConsumerDefect runs a function and returns the defect it panics with.
+func recoverConsumerDefect(t *testing.T, call func()) consumerDefect {
+	t.Helper()
+
+	var defect consumerDefect
+
+	func() {
+		defer func() {
+			recovered := recover()
+
+			value, ok := recovered.(consumerDefect)
+			if !ok {
+				t.Errorf("expected a consumer defect, and it panicked with %#v", recovered)
+
+				return
+			}
+
+			defect = value
+		}()
+
+		call()
+	}()
+
+	return defect
+}
+
+func TestVectorStringReportsAnInputThatIsNoString(t *testing.T) {
+	t.Parallel()
+
+	defect := recoverConsumerDefect(t, func() { VectorString(42) })
+	if !strings.Contains(defect.message, "is not a string") {
+		t.Errorf("expected the defect to name the type, and it said %q", defect.message)
+	}
+}
+
+func TestVectorIntReportsAnInputThatIsNoNumber(t *testing.T) {
+	t.Parallel()
+
+	defect := recoverConsumerDefect(t, func() { VectorInt("8080") })
+	if !strings.Contains(defect.message, "is not a number") {
+		t.Errorf("expected the defect to name the type, and it said %q", defect.message)
+	}
+}
+
+func TestVectorIntReportsANumberThatIsNoInteger(t *testing.T) {
+	t.Parallel()
+
+	defect := recoverConsumerDefect(t, func() { VectorInt(json.Number("1.5")) })
+	if !strings.Contains(defect.message, "is not an integer") {
+		t.Errorf("expected the defect to name the value, and it said %q", defect.message)
+	}
+}
+
+func TestVectorIntReadsAWholeNumber(t *testing.T) {
+	t.Parallel()
+
+	if value := VectorInt(json.Number("8080")); value != 8080 {
+		t.Errorf("expected 8080, and it gave %d", value)
+	}
+}
+
+func TestVectorLookupReportsANameTheTestDoesNotMap(t *testing.T) {
+	t.Parallel()
+
+	defect := recoverConsumerDefect(t, func() { VectorLookup(map[string]int{"a": 1}, "b") })
+	if !strings.Contains(defect.message, "maps no value to the case name") {
+		t.Errorf("expected the defect to name the case, and it said %q", defect.message)
+	}
+}
+
+func TestVectorLookupReadsAMappedName(t *testing.T) {
+	t.Parallel()
+
+	if value := VectorLookup(map[string]int{"a": 1}, "a"); value != 1 {
+		t.Errorf("expected 1, and it gave %d", value)
+	}
+}
+
+func TestProvideReportsAnOperationWithNoVectorFile(t *testing.T) {
+	t.Parallel()
+
+	architecture := t.TempDir()
+	loader := NewVectorLoaderFixture(architecture, filepath.Join(architecture, "parity.json"))
+
+	_, err := loader.Provide("probe.message.missing")
+	if !errors.Is(err, ErrNoVectors) {
+		t.Errorf("expected ErrNoVectors, and it gave %v", err)
+	}
+}
+
+// This test sets the environment, so it cannot run in parallel.
+func TestNewVectorLoaderFixtureFromEnvironmentNeedsACheckout(t *testing.T) {
+	architecture := t.TempDir()
+
+	for name, path := range map[string]string{
+		"no path":        "",
+		"no component":   architecture,
+		"path not there": filepath.Join(architecture, "missing"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(PathVariable, path)
+
+			_, err := NewVectorLoaderFixtureFromEnvironment()
+			if !errors.Is(err, ErrNoArchitectureCheckout) {
+				t.Errorf("expected ErrNoArchitectureCheckout, and it gave %v", err)
+			}
+		})
+	}
+}
+
+// This test sets the environment, so it cannot run in parallel.
+func TestNewVectorLoaderFixtureFromEnvironmentReadsACheckout(t *testing.T) {
+	architecture := t.TempDir()
+
+	err := os.MkdirAll(filepath.Join(architecture, "component"), 0o750)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv(PathVariable, architecture)
+
+	loader, err := NewVectorLoaderFixtureFromEnvironment()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if loader == nil {
+		t.Fatal("expected a loader for a checkout that holds a component directory")
+	}
+
+	if GetRepositoryPath() == "" {
+		t.Error("expected the repository that holds the manifest to be found")
+	}
+
+	// The loader reads the checkout the variable names, so an operation with no
+	// vector file there reports that, rather than reading some other checkout.
+	_, err = loader.Provide("probe.message.missing")
+	if !errors.Is(err, ErrNoVectors) {
+		t.Errorf("expected the loader to read the named checkout, and it gave %v", err)
+	}
+}
