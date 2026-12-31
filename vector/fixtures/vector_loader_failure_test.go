@@ -320,9 +320,9 @@ func TestCheckVectorCaseReportsAnErrorACaseDoesNotExpect(t *testing.T) {
 }
 
 func TestCopyFixtureReportsAWriteThatFails(t *testing.T) {
-	// The write fails for a full, read-only or failing filesystem, which no input
-	// reaches, so the test replaces the write itself. It therefore does not run in
-	// parallel with another test of the copy.
+	// A full, read-only or failing filesystem is what fails the write, and no
+	// input reaches that failure, so the test replaces the write itself. It
+	// therefore does not run in parallel with another test of the copy.
 	architecture := t.TempDir()
 	fixtureDirectory := filepath.Join(architecture, "component", httpComponent, "fixtures")
 

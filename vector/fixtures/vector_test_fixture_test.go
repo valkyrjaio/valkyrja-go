@@ -134,7 +134,7 @@ func TestRunVectorCaseReportsAnOutcomeTheHarnessDoesNotHandle(t *testing.T) {
 	t.Parallel()
 
 	// The switch has a default so that an outcome added later cannot pass a case
-	// in silence. Nothing in the harness returns this value today.
+	// in silence, so the test fabricates an outcome that no branch handles.
 	double := &vectorTestDoubleFixture{temporaryDirectory: t.TempDir()}
 
 	runWithDouble(t, func() {
