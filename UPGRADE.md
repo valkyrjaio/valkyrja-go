@@ -25,11 +25,15 @@ same one. No component of the framework reads the key.
 
    ```go
    // Before
-   config := data.NewConfig(&appprovider.AppComponentProvider{})
+   config := data.NewConfig(&provider.ApplicationComponentProvider{})
 
    // After
-   config := data.NewConfig(&appprovider.AppComponentProvider{})
+   config := data.NewConfig(&provider.ApplicationComponentProvider{})
    config.Key = os.Getenv("APP_KEY")
+
+   if config.Key == "" {
+       panic("APP_KEY is not set")
+   }
    ```
 
 2. Encrypt or sign again each value that you protected with the version 26 default.
