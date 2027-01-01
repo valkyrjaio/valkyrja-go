@@ -19,6 +19,8 @@ import (
 func TestRegexUuidRequiresAVersionAndTheVariant(t *testing.T) {
 	t.Parallel()
 
+	const uuidV2 = "78cbd961-d07b-2ef9-89a7-b4ec9d1a70f0"
+
 	general := regexp.MustCompile("^" + constant.RegexUuid + "$")
 
 	for version, regex := range map[string]string{
@@ -47,9 +49,13 @@ func TestRegexUuidRequiresAVersionAndTheVariant(t *testing.T) {
 			}
 		}
 
-		if value := "78cbd961-d07b-2ef9-89a7-b4ec9d1a70f0"; pattern.MatchString(value) {
-			t.Errorf("the version %s pattern matches the version 2 value %s", version, value)
+		if pattern.MatchString(uuidV2) {
+			t.Errorf("the version %s pattern matches the version 2 value %s", version, uuidV2)
 		}
+	}
+
+	if !general.MatchString(uuidV2) {
+		t.Errorf("RegexUuid does not match %s", uuidV2)
 	}
 }
 
