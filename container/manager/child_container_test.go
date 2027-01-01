@@ -125,13 +125,15 @@ func TestTheChildKeyIsNotDeferredOnceTheChildPublishesIt(t *testing.T) {
 
 	parent := manager.NewContainer(nil)
 
-	if err := parent.Register(&fixtures.ProviderFixture{}); err != nil {
+	err := parent.Register(&fixtures.ProviderFixture{})
+	if err != nil {
 		t.Fatalf("Register must record each publisher, but reported: %v", err)
 	}
 
 	child := manager.NewChildContainer(parent, parent.GetData())
 
-	if _, err := child.Get(fixtures.ProvidedID, nil); err != nil {
+	_, err = child.Get(fixtures.ProvidedID, nil)
+	if err != nil {
 		t.Fatalf("Get must publish and resolve the key, but reported: %v", err)
 	}
 
@@ -149,7 +151,8 @@ func TestTheChildKeyIsNotDeferredOnceTheParentPublishesIt(t *testing.T) {
 
 	parent := manager.NewContainer(nil)
 
-	if err := parent.Register(&fixtures.ProviderFixture{}); err != nil {
+	err := parent.Register(&fixtures.ProviderFixture{})
+	if err != nil {
 		t.Fatalf("Register must record each publisher, but reported: %v", err)
 	}
 
