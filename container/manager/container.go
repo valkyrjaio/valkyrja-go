@@ -244,11 +244,12 @@ func (c *Container) Register(provider contract.ServiceProviderContract) error {
 	return nil
 }
 
-// IsDeferred reports whether a provider defers the binding key.
+// IsDeferred reports whether a provider defers the binding key, and the key is
+// not yet published.
 func (c *Container) IsDeferred(id string) bool {
 	_, found := c.callbacks[id]
 
-	return found
+	return found && !c.self.IsPublished(id)
 }
 
 // IsPublished reports whether the binding key is published already.
@@ -333,7 +334,7 @@ func (c *Container) getAliasedWithoutChecks(id string, arguments []any) (any, bo
 // publishUnpublishedProvided publishes the binding key where a provider defers
 // it and nothing published it yet.
 func (c *Container) publishUnpublishedProvided(id string) {
-	if c.self.IsDeferred(id) && !c.self.IsPublished(id) {
+	if c.self.IsDeferred(id) {
 		c.self.Publish(id)
 	}
 }

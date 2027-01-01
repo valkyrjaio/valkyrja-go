@@ -67,9 +67,11 @@ func (c *ChildContainer) IsSingletonInstance(id string) bool {
 	return c.Container.IsSingletonInstance(id) || c.parent.IsSingletonInstance(id)
 }
 
-// IsDeferred reports whether the child or the parent defers the binding key.
+// IsDeferred reports whether the child or the parent defers the binding key,
+// and neither of them published it.
 func (c *ChildContainer) IsDeferred(id string) bool {
-	return c.Container.IsDeferred(id) || c.parent.IsDeferred(id)
+	// The parent cannot see what the child published.
+	return (c.Container.IsDeferred(id) || c.parent.IsDeferred(id)) && !c.IsPublished(id)
 }
 
 // IsPublished reports whether the child or the parent published the binding

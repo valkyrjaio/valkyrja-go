@@ -13,7 +13,8 @@ type ProvidersAwareContract interface {
 	// failure where a publisher is nil.
 	Register(provider ServiceProviderContract) error
 
-	// IsDeferred reports whether a provider defers the binding key.
+	// IsDeferred reports whether a provider defers the binding key, and the key
+	// is not yet published.
 	IsDeferred(id string) bool
 
 	// IsPublished reports whether the binding key is published already.

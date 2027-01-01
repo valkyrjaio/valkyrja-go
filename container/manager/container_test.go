@@ -534,6 +534,52 @@ func TestPublishRunsThePublisher(t *testing.T) {
 	}
 }
 
+func TestIsDeferredIsFalseAfterGetPublishesTheKey(t *testing.T) {
+	t.Parallel()
+
+	container := manager.NewContainer(nil)
+
+	if err := container.Register(&fixtures.ProviderFixture{}); err != nil {
+		t.Fatalf("Register must record each publisher, but reported: %v", err)
+	}
+
+	if _, err := container.Get(fixtures.ProvidedID, nil); err != nil {
+		t.Fatalf("Get must publish and resolve the key, but reported: %v", err)
+	}
+
+	if container.IsDeferred(fixtures.ProvidedID) {
+		t.Error("IsDeferred must be false once the key is published, but is true")
+	}
+
+	if !container.Has(fixtures.ProvidedID) {
+		t.Error("Has must stay true for a key that the publisher bound, but is false")
+	}
+
+	if !container.IsDeferred(fixtures.ProvidedSecondaryID) {
+		t.Error("IsDeferred must stay true for a key that is not published, but is false")
+	}
+}
+
+func TestHasIsFalseAfterAPublisherThatBindsNothing(t *testing.T) {
+	t.Parallel()
+
+	container := manager.NewContainer(nil)
+
+	if err := container.Register(&fixtures.ProviderFixture{}); err != nil {
+		t.Fatalf("Register must record each publisher, but reported: %v", err)
+	}
+
+	if !container.Has(fixtures.ProvidedSecondaryID) {
+		t.Error("Has must be true for a deferred key, but is false")
+	}
+
+	container.Publish(fixtures.ProvidedSecondaryID)
+
+	if container.Has(fixtures.ProvidedSecondaryID) {
+		t.Error("Has must be false after a publisher that binds nothing, but is true")
+	}
+}
+
 func TestPublishDoesNothingForAKeyWithNoPublisher(t *testing.T) {
 	t.Parallel()
 
