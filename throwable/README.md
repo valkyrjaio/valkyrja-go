@@ -67,10 +67,9 @@ type HttpUriInvalidPortError struct {
 
 ## The Trace Code
 
-`GetTraceCode` returns a stable identifier for the type of an error and the site
-that raised it. Two errors of one type raised at the same site share a code, and
-a reader quotes the code to locate the site. The message does not change the
-code.
+`GetTraceCode` returns a stable identifier for the type of an error and the code
+path that raised it. Two errors of one type from the same code path share a code,
+so an application can count them. The message does not change the code.
 
 The code is the MD5 hash of the recorded frames, written as 32 hexadecimal
 digits. The first frame is the constructor of the base error. A component error

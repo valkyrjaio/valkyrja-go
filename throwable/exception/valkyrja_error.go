@@ -60,7 +60,7 @@ func (e *valkyrjaError) Unwrap() error {
 }
 
 // GetTraceCode returns a stable identifier for the type of the error and the
-// site that raised it.
+// code path that raised it.
 func (e *valkyrjaError) GetTraceCode() string {
 	digest := md5.Sum([]byte(e.getTraceSignature())) //nolint:gosec // The code protects nothing.
 
