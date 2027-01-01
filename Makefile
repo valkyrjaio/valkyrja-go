@@ -19,6 +19,17 @@ GOLANGCI_LINT ?= go tool -modfile=.github/ci/lint/go.mod golangci-lint
 # tool module as golangci-lint. See github.com/valkyrjaio/ci-golangcilint-go.
 VALKYRJALINT ?= go tool -modfile=.github/ci/lint/go.mod valkyrjalint
 
+# Gremlins is pinned in a tool module of its own, for the same reason. It can need
+# a newer Go than the framework, and `go tool -modfile` never switches to the
+# version that the tool module names, so this line does. `+auto` keeps the switch
+# to the version of the framework where that one is newer. Gremlins runs the tests
+# of the framework under the same version.
+GREMLINS_GO := $(shell sed -n 's/^go //p' .github/ci/gremlins/go.mod)
+GREMLINS ?= GOTOOLCHAIN=go$(GREMLINS_GO)+auto go tool -modfile=.github/ci/gremlins/go.mod gremlins
+
+# Where `mutation` writes its report.
+MUTATION_REPORT ?= mutation.out
+
 # The package identifier this repository's headers name. It is read from the
 # copyright header config, which is the one file that records it.
 #
@@ -192,6 +203,16 @@ coverage: ## Run tests with coverage and fail below COVERAGE_FLOOR
 	go tool cover -func=$(COVERAGE_HARNESS_PROFILE)
 	$(call check_coverage_floor,$(COVERAGE_HARNESS_PROFILE),$(COVERAGE_HARNESS_FLOOR),the test vector harness)
 
+.PHONY: mutation
+mutation: ## Run the mutation tests, which change the code and expect a test to fail
+# The vector harness and the fixtures are test support, so a change to them says
+# nothing about the framework.
+# The run needs VALKYRJA_VECTORS_PATH, the same as `test`.
+#
+# Warning: a busy computer causes false timeouts, so run nothing heavy beside it.
+	$(GREMLINS) unleash ./... --exclude-files '^vector/|/fixtures/' \
+		--invert-bitwise --invert-loopctrl --timeout-min 30s --output $(MUTATION_REPORT)
+
 .PHONY: fmt
 fmt: ## Format the codebase
 	$(GOLANGCI_LINT) fmt
@@ -219,6 +240,7 @@ verify: ## Verify dependencies against go.sum
 .PHONY: tools
 tools: ## Download the pinned CI tool dependencies
 	cd .github/ci/lint && go mod download
+	cd .github/ci/gremlins && go mod download
 
 .PHONY: outdated
 outdated: ## List direct dependencies with newer versions available
