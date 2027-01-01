@@ -15,5 +15,6 @@ jobs:
       dependencies: |
         [
           {"name": "Root Module",   "directory": "."},
-          {"name": "golangci-lint", "directory": ".github/ci/lint"}
+          {"name": "golangci-lint", "directory": ".github/ci/lint"},
+          {"name": "Gremlins",      "directory": ".github/ci/gremlins"}
         ]

@@ -19,6 +19,13 @@ GOLANGCI_LINT ?= go tool -modfile=.github/ci/lint/go.mod golangci-lint
 # tool module as golangci-lint. See github.com/valkyrjaio/ci-golangcilint-go.
 VALKYRJALINT ?= go tool -modfile=.github/ci/lint/go.mod valkyrjalint
 
+# Gremlins is pinned in a tool module of its own, because it needs a newer Go than
+# the framework. `+auto` downloads that version where the installed one is older.
+GREMLINS ?= GOTOOLCHAIN=go1.27.0+auto go tool -modfile=.github/ci/gremlins/go.mod gremlins
+
+# Where `mutation` writes its report.
+MUTATION_REPORT ?= mutation.out
+
 # The package identifier this repository's headers name. It is read from the
 # copyright header config, which is the one file that records it.
 #
@@ -192,6 +199,16 @@ coverage: ## Run tests with coverage and fail below COVERAGE_FLOOR
 	go tool cover -func=$(COVERAGE_HARNESS_PROFILE)
 	$(call check_coverage_floor,$(COVERAGE_HARNESS_PROFILE),$(COVERAGE_HARNESS_FLOOR),the test vector harness)
 
+.PHONY: mutation
+mutation: ## Run the mutation tests, which change the code and expect a test to fail
+# The vector harness is test support, so a change to it says nothing about the
+# framework.
+# The run needs VALKYRJA_VECTORS_PATH, the same as `test`.
+#
+# Warning: a busy computer causes false timeouts, so run nothing heavy beside it.
+	$(GREMLINS) unleash ./... --exclude-files '^vector/' \
+		--invert-bitwise --invert-loopctrl --timeout-min 30s --output $(MUTATION_REPORT)
+
 .PHONY: fmt
 fmt: ## Format the codebase
 	$(GOLANGCI_LINT) fmt
@@ -219,6 +236,7 @@ verify: ## Verify dependencies against go.sum
 .PHONY: tools
 tools: ## Download the pinned CI tool dependencies
 	cd .github/ci/lint && go mod download
+	cd .github/ci/gremlins && go mod download
 
 .PHONY: outdated
 outdated: ## List direct dependencies with newer versions available
