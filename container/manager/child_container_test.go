@@ -120,6 +120,51 @@ func TestTheChildReadsEachReportFromItsParent(t *testing.T) {
 	}
 }
 
+func TestTheChildKeyIsNotDeferredOnceTheChildPublishesIt(t *testing.T) {
+	t.Parallel()
+
+	parent := manager.NewContainer(nil)
+
+	err := parent.Register(&fixtures.ProviderFixture{})
+	if err != nil {
+		t.Fatalf("Register must record each publisher, but reported: %v", err)
+	}
+
+	child := manager.NewChildContainer(parent, parent.GetData())
+
+	_, err = child.Get(fixtures.ProvidedID, nil)
+	if err != nil {
+		t.Fatalf("Get must publish and resolve the key, but reported: %v", err)
+	}
+
+	if child.IsDeferred(fixtures.ProvidedID) {
+		t.Error("IsDeferred must be false once the child published the key, but is true")
+	}
+
+	if !parent.IsDeferred(fixtures.ProvidedID) {
+		t.Error("IsDeferred must stay true for the parent, but is false")
+	}
+}
+
+func TestTheChildKeyIsNotDeferredOnceTheParentPublishesIt(t *testing.T) {
+	t.Parallel()
+
+	parent := manager.NewContainer(nil)
+
+	err := parent.Register(&fixtures.ProviderFixture{})
+	if err != nil {
+		t.Fatalf("Register must record each publisher, but reported: %v", err)
+	}
+
+	child := manager.NewChildContainer(parent, parent.GetData())
+
+	parent.Publish(fixtures.ProvidedID)
+
+	if child.IsDeferred(fixtures.ProvidedID) {
+		t.Error("IsDeferred must be false once the parent published the key, but is true")
+	}
+}
+
 func TestTheChildPrefersItsOwnBinding(t *testing.T) {
 	t.Parallel()
 
