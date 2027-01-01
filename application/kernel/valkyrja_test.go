@@ -9,13 +9,17 @@
 package kernel_test
 
 import (
+	"errors"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/valkyrjaio/valkyrja-go/v26/application/contract"
 	"github.com/valkyrjaio/valkyrja-go/v26/application/data"
 	"github.com/valkyrjaio/valkyrja-go/v26/application/fixtures"
 	"github.com/valkyrjaio/valkyrja-go/v26/application/kernel"
+	"github.com/valkyrjaio/valkyrja-go/v26/application/throwable/exception"
+	containerconstant "github.com/valkyrjaio/valkyrja-go/v26/container/constant"
 	"github.com/valkyrjaio/valkyrja-go/v26/container/manager"
 )
 
@@ -31,11 +35,22 @@ func newApplication(providers ...contract.ComponentProviderContract) *kernel.Val
 	return kernel.NewValkyrja(manager.NewContainer(nil), data.NewConfig(providers...))
 }
 
+// valueProvider is a provider that is no pointer, and that names itself.
+type valueProvider struct {
+	*fixtures.ComponentProviderFixture
+}
+
+// GetComponentProviders returns a new provider of the same type.
+func (p valueProvider) GetComponentProviders(
+	_ contract.ApplicationContract,
+) []contract.ComponentProviderContract {
+	return []contract.ComponentProviderContract{valueProvider{}}
+}
+
 func TestGetContainerReturnsTheContainer(t *testing.T) {
 	t.Parallel()
 
-	container := manager.NewContainer(nil)
-	app := kernel.NewValkyrja(container, data.NewConfig())
+	app := newApplication()
 
 	if app.GetContainer() != contract.ApplicationContract(app).GetContainer() {
 		t.Error("GetContainer must return one container, but returned two")
@@ -59,9 +74,8 @@ func TestGetProvidersWalksWhatEachProviderNames(t *testing.T) {
 	t.Parallel()
 
 	leaf := &fixtures.ComponentProviderFixture{}
-	branch := &fixtures.ComponentProviderFixture{
-		ComponentProviders: []contract.ComponentProviderContract{leaf},
-	}
+	branch := &fixtures.BranchComponentProviderFixture{}
+	branch.ComponentProviders = []contract.ComponentProviderContract{leaf}
 
 	app := newApplication(branch)
 
@@ -76,36 +90,86 @@ func TestGetProvidersWalksWhatEachProviderNames(t *testing.T) {
 	}
 }
 
-func TestGetProvidersCollectsAProviderOnce(t *testing.T) {
+func TestGetProvidersKeepsARepeatedProvider(t *testing.T) {
 	t.Parallel()
 
 	shared := &fixtures.ComponentProviderFixture{}
-	first := &fixtures.ComponentProviderFixture{
-		ComponentProviders: []contract.ComponentProviderContract{shared},
-	}
-	second := &fixtures.ComponentProviderFixture{
-		ComponentProviders: []contract.ComponentProviderContract{shared},
-	}
+	first := &fixtures.BranchComponentProviderFixture{}
+	first.ComponentProviders = []contract.ComponentProviderContract{shared, shared}
+	second := &fixtures.BranchComponentProviderFixture{}
+	second.ComponentProviders = []contract.ComponentProviderContract{shared}
 
-	app := newApplication(first, second)
+	expected := []contract.ComponentProviderContract{shared, shared, first, shared, second}
 
-	if len(app.GetProviders()) != 3 {
-		t.Errorf("a provider that two providers name must be collected once, but got: %d",
-			len(app.GetProviders()))
+	if !slices.Equal(newApplication(first, second).GetProviders(), expected) {
+		t.Error("GetProviders must return a provider each time the tree names it, but did not")
 	}
 }
 
-func TestGetProvidersStopsOnAProviderThatNamesItself(t *testing.T) {
+func TestPublishProviderCallbacksReturnsAnErrorForACycle(t *testing.T) {
 	t.Parallel()
 
-	looping := &fixtures.ComponentProviderFixture{}
-	looping.ComponentProviders = []contract.ComponentProviderContract{looping}
+	branch := &fixtures.BranchComponentProviderFixture{}
+	branch.ComponentProviders = []contract.ComponentProviderContract{
+		&fixtures.SelfCycleComponentProviderFixture{},
+	}
 
-	app := newApplication(looping)
+	cases := map[string]struct {
+		provider contract.ComponentProviderContract
+		message  string
+	}{
+		"a provider that names itself": {
+			provider: &fixtures.SelfCycleComponentProviderFixture{},
+			message: "Component provider `SelfCycleComponentProviderFixture` names itself through its " +
+				"dependencies: SelfCycleComponentProviderFixture -> SelfCycleComponentProviderFixture.",
+		},
+		"two providers that name each other": {
+			provider: &fixtures.CycleStartComponentProviderFixture{},
+			message: "Component provider `CycleStartComponentProviderFixture` names itself through its " +
+				"dependencies: CycleStartComponentProviderFixture -> CycleEndComponentProviderFixture -> " +
+				"CycleStartComponentProviderFixture.",
+		},
+		"a cycle below another provider": {
+			provider: branch,
+			message: "Component provider `SelfCycleComponentProviderFixture` names itself through its " +
+				"dependencies: BranchComponentProviderFixture -> SelfCycleComponentProviderFixture -> " +
+				"SelfCycleComponentProviderFixture.",
+		},
+	}
 
-	if len(app.GetProviders()) != 1 {
-		t.Errorf("a provider that names itself must be collected once, but got: %d",
-			len(app.GetProviders()))
+	for name, test := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			// The first provider has no cycle, so a partial list would hold it
+			app := newApplication(&fixtures.ComponentProviderFixture{}, test.provider)
+			err := app.PublishProviderCallbacks()
+
+			if len(app.GetProviders()) != 0 {
+				t.Error("GetProviders must return none for a cycle, but returned one")
+			}
+
+			var cycleError *exception.ApplicationProviderCycleError
+			if !errors.As(err, &cycleError) {
+				t.Fatalf("PublishProviderCallbacks must return a cycle error, but returned: %v", err)
+			}
+
+			if cycleError.Error() != test.message {
+				t.Errorf("the message must name the path, but is: %s", cycleError.Error())
+			}
+		})
+	}
+}
+
+func TestTheCycleErrorNamesAProviderThatIsNoPointer(t *testing.T) {
+	t.Parallel()
+
+	err := newApplication(valueProvider{}).PublishProviderCallbacks()
+
+	expected := "Component provider `valueProvider` names itself through its dependencies: " +
+		"valueProvider -> valueProvider."
+	if err == nil || err.Error() != expected {
+		t.Errorf("the message must name the provider, but the error is: %v", err)
 	}
 }
 
@@ -122,7 +186,7 @@ func TestGetProvidersWalksOnlyOnce(t *testing.T) {
 	}
 }
 
-func TestEachProviderKindIsCollectedOnce(t *testing.T) {
+func TestEachProviderKindKeepsARepeatedProvider(t *testing.T) {
 	t.Parallel()
 
 	serviceProvider := &fixtures.ServiceProviderFixture{Name: testName}
@@ -144,23 +208,23 @@ func TestEachProviderKindIsCollectedOnce(t *testing.T) {
 
 	app := newApplication(shared, other)
 
-	if len(app.GetContainerProviders()) != 1 {
-		t.Errorf("a service provider that two components name must be collected once, but got: %d",
+	if len(app.GetContainerProviders()) != 2 {
+		t.Errorf("a service provider that two components name must be collected twice, but got: %d",
 			len(app.GetContainerProviders()))
 	}
 
-	if len(app.GetEventProviders()) != 1 {
-		t.Errorf("a listener provider that two components name must be collected once, but got: %d",
+	if len(app.GetEventProviders()) != 2 {
+		t.Errorf("a listener provider that two components name must be collected twice, but got: %d",
 			len(app.GetEventProviders()))
 	}
 
-	if len(app.GetCliProviders()) != 1 {
-		t.Errorf("a CLI provider that two components name must be collected once, but got: %d",
+	if len(app.GetCliProviders()) != 2 {
+		t.Errorf("a CLI provider that two components name must be collected twice, but got: %d",
 			len(app.GetCliProviders()))
 	}
 
-	if len(app.GetHttpProviders()) != 1 {
-		t.Errorf("an HTTP provider that two components name must be collected once, but got: %d",
+	if len(app.GetHttpProviders()) != 2 {
+		t.Errorf("an HTTP provider that two components name must be collected twice, but got: %d",
 			len(app.GetHttpProviders()))
 	}
 }
@@ -216,10 +280,50 @@ func TestPublishProviderCallbacksRunsEachCallback(t *testing.T) {
 		func(_ contract.ApplicationContract) { ran++ },
 	}
 
-	kernel.NewValkyrja(manager.NewContainer(nil), config).PublishProviderCallbacks()
+	err := kernel.NewValkyrja(manager.NewContainer(nil), config).PublishProviderCallbacks()
+	if err != nil {
+		t.Errorf("PublishProviderCallbacks must return no error, but returned: %v", err)
+	}
 
 	if ran != 2 {
 		t.Errorf("PublishProviderCallbacks must run each callback, but ran: %d", ran)
+	}
+}
+
+func TestPublishProviderCallbacksWalksNothingWhereACallbackSetsTheContainerData(t *testing.T) {
+	t.Parallel()
+
+	config := data.NewConfig(&fixtures.SelfCycleComponentProviderFixture{})
+	config.Callbacks = []contract.ApplicationCallbackFunc{
+		func(app contract.ApplicationContract) {
+			container := app.GetContainer()
+			container.SetSingleton(containerconstant.ContainerDataServiceID, container.GetData())
+		},
+	}
+
+	err := kernel.NewValkyrja(manager.NewContainer(nil), config).PublishProviderCallbacks()
+	if err != nil {
+		t.Errorf("the container data must replace the walk, but the walk returned: %v", err)
+	}
+}
+
+func TestPublishProviderCallbacksReportsACycleThatAnEmptyContainerDataHides(t *testing.T) {
+	t.Parallel()
+
+	config := data.NewConfig(&fixtures.SelfCycleComponentProviderFixture{})
+	config.Callbacks = []contract.ApplicationCallbackFunc{
+		func(app contract.ApplicationContract) {
+			// The publisher of the container data reads the providers, as here
+			app.GetContainerProviders()
+
+			container := app.GetContainer()
+			container.SetSingleton(containerconstant.ContainerDataServiceID, container.GetData())
+		},
+	}
+
+	err := kernel.NewValkyrja(manager.NewContainer(nil), config).PublishProviderCallbacks()
+	if err == nil {
+		t.Error("PublishProviderCallbacks must return the error of the earlier walk, but returned none")
 	}
 }
 

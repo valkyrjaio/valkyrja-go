@@ -41,3 +41,16 @@ func TestEachBaseErrorSatisfiesTheComponentContract(t *testing.T) {
 		}
 	}
 }
+
+func TestTheProviderCycleErrorNamesThePath(t *testing.T) {
+	t.Parallel()
+
+	var throwable contract.ApplicationThrowable = exception.NewApplicationProviderCycleError(
+		[]string{"First", "Second", "First"},
+	)
+
+	expected := "Component provider `First` names itself through its dependencies: First -> Second -> First."
+	if throwable.Error() != expected {
+		t.Errorf("the message must name the path, but is: %s", throwable.Error())
+	}
+}

@@ -37,9 +37,10 @@ func (a *ChildApplication) GetContainer() containercontract.ContainerContract {
 	return a.container
 }
 
-// PublishProviderCallbacks runs the parent's callbacks.
-func (a *ChildApplication) PublishProviderCallbacks() {
-	a.parent.PublishProviderCallbacks()
+// PublishProviderCallbacks runs the parent's callbacks, and returns the error of
+// the parent.
+func (a *ChildApplication) PublishProviderCallbacks() error {
+	return a.parent.PublishProviderCallbacks()
 }
 
 // GetProviders returns the parent's component providers.
