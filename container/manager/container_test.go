@@ -539,11 +539,13 @@ func TestIsDeferredIsFalseAfterGetPublishesTheKey(t *testing.T) {
 
 	container := manager.NewContainer(nil)
 
-	if err := container.Register(&fixtures.ProviderFixture{}); err != nil {
+	err := container.Register(&fixtures.ProviderFixture{})
+	if err != nil {
 		t.Fatalf("Register must record each publisher, but reported: %v", err)
 	}
 
-	if _, err := container.Get(fixtures.ProvidedID, nil); err != nil {
+	_, err = container.Get(fixtures.ProvidedID, nil)
+	if err != nil {
 		t.Fatalf("Get must publish and resolve the key, but reported: %v", err)
 	}
 
@@ -565,7 +567,8 @@ func TestHasIsFalseAfterAPublisherThatBindsNothing(t *testing.T) {
 
 	container := manager.NewContainer(nil)
 
-	if err := container.Register(&fixtures.ProviderFixture{}); err != nil {
+	err := container.Register(&fixtures.ProviderFixture{})
+	if err != nil {
 		t.Fatalf("Register must record each publisher, but reported: %v", err)
 	}
 
