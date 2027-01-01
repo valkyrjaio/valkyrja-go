@@ -1,6 +1,11 @@
 # Release Notes for 26.x
 
-## [Unreleased](https://github.com/valkyrjaio/project-template-go/compare/v26.3.2...26.x)
+## [Unreleased](https://github.com/valkyrjaio/project-template-go/compare/v26.3.3...26.x)
+
+## [v26.3.3](https://github.com/valkyrjaio/project-template-go/compare/v26.3.2...v26.3.3) - 2027-01-01
+
+* [Workflow] ci: Update .github workflow refs to v26.32.0 by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-go/pull/141
+* [Dependency] build: Update Go dependencies by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-go/pull/146
 
 ## [v26.3.2](https://github.com/valkyrjaio/project-template-go/compare/v26.3.1...v26.3.2) - 2026-12-31
 
