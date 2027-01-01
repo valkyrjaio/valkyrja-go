@@ -9,13 +9,12 @@
 package contract
 
 type ValidatorContract interface {
-	// ValidateRules reports whether every subject passes every rule of its
-	// own.
-	ValidateRules() bool
-
 	// SetRules replaces the rules, keyed by the name of the subject that each
 	// set applies to.
 	SetRules(rules map[string][]RuleContract)
+
+	// IsValid reports whether every subject passes every rule of its own.
+	IsValid() bool
 
 	// GetErrorMessages returns one message for each subject that failed.
 	GetErrorMessages() map[string]string
