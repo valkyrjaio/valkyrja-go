@@ -235,6 +235,27 @@ func TestIsWritableReadsTheFlagsOfTheMode(t *testing.T) {
 	}
 }
 
+func TestEachUploadErrorHoldsItsNumber(t *testing.T) {
+	t.Parallel()
+
+	tests := map[constant.UploadError]int{
+		constant.UploadErrorOk:        0,
+		constant.UploadErrorIniSize:   1,
+		constant.UploadErrorFormSize:  2,
+		constant.UploadErrorPartial:   3,
+		constant.UploadErrorNoFile:    4,
+		constant.UploadErrorNoTmpDir:  6,
+		constant.UploadErrorCantWrite: 7,
+		constant.UploadErrorExtension: 8,
+	}
+
+	for uploadError, expected := range tests {
+		if int(uploadError) != expected {
+			t.Errorf("expected %d, and it gave %d", expected, int(uploadError))
+		}
+	}
+}
+
 func TestTheContentTypeValuesCarryTheirCharset(t *testing.T) {
 	t.Parallel()
 

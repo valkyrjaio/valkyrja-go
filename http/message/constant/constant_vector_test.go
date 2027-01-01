@@ -307,25 +307,6 @@ func TestStatusCodeIsServerErrorVectors(t *testing.T) {
 	})
 }
 
-func TestUploadErrorValueVectors(t *testing.T) {
-	t.Parallel()
-
-	values := map[string]constant.UploadError{
-		"OK":         constant.UploadErrorOk,
-		"INI_SIZE":   constant.UploadErrorIniSize,
-		"FORM_SIZE":  constant.UploadErrorFormSize,
-		"PARTIAL":    constant.UploadErrorPartial,
-		"NO_FILE":    constant.UploadErrorNoFile,
-		"NO_TMP_DIR": constant.UploadErrorNoTmpDir,
-		"CANT_WRITE": constant.UploadErrorCantWrite,
-		"EXTENSION":  constant.UploadErrorExtension,
-	}
-
-	fixtures.RunVectors(t, "http.message.file.enum.upload-error.value", func(input any) (any, error) {
-		return int(fixtures.VectorLookup(values, input)), nil
-	})
-}
-
 func TestModeIsReadableVectors(t *testing.T) {
 	t.Parallel()
 
