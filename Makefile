@@ -175,14 +175,7 @@ coverage: ## Run tests with coverage and fail below COVERAGE_FLOOR
 # covered. The floor would pass over code whose test is gone, which is the one
 # thing it exists to catch.
 	go test -count=1 -race -covermode=atomic -coverprofile=coverage.out ./...
-# The filter runs on the profile rather than on the package list, so every test
-# still runs, and the report that CI uploads drops the same packages the floor
-# drops.
-#
-# Warning: never filter with `grep -v`. `grep` exits 1 where it writes no line,
-# which ends the recipe on a profile that holds nothing else. `awk` exits 0.
-# `index` rather than a regex, because COVERAGE_EXCLUDE holds a slash and `awk`
-# reads a regex between slashes of its own.
+# `index` reads COVERAGE_EXCLUDE as plain text, not as a regex.
 	@awk -v exclude='$(COVERAGE_EXCLUDE)' 'index($$0, exclude) == 0' coverage.out > coverage.out.filtered \
 		&& mv coverage.out.filtered coverage.out
 	go tool cover -func=coverage.out
