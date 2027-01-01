@@ -12,6 +12,43 @@ from that release.
 
 ### Http
 
+#### The UUID and VLID route patterns reject a value that no version generates
+
+This change affects an application that matches a value with `constant.RegexVlid`,
+`constant.RegexUuid` or the pattern of one UUID version, such as `constant.RegexUuidV4`, of
+the package `http/routing/constant`. The pattern no longer matches these values:
+
+- A UUID with a fourth group that does not start with `8`, `9`, `a` or `b`, in either case.
+- For `RegexUuid`, a UUID with a version digit outside `1` to `8`. The nil UUID and the max
+  UUID are two of them.
+- For `RegexVlid`, a value with a length that does not belong to its version. Version 1 has
+  26 characters, version 2 has 30, version 3 has 22, and version 4 has 18.
+
+Where an application matches a path with one of these patterns, a path with such a value no
+longer matches that route. For `RegexUuid`, this includes a path that uses the nil UUID for
+"none".
+
+Where your code must match one of these values, use a pattern of your own:
+
+```go
+// Before
+pattern := constant.RegexUuid
+
+// After
+pattern := `[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}`
+```
+
+For a VLID, use a pattern that accepts each length with each version:
+
+```go
+// Before
+pattern := constant.RegexVlid
+
+// After
+vlidPart := `[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]`
+pattern := `[0-7]` + vlidPart + `{12}[1-4]` + vlidPart + `{4}(?:` + vlidPart + `{4}){0,3}`
+```
+
 #### The 413, 418, 422 and 510 status codes have their current names
 
 This change affects an application that uses one of these constants of the package
