@@ -22,7 +22,8 @@ VALKYRJALINT ?= go tool -modfile=.github/ci/lint/go.mod valkyrjalint
 # Gremlins is pinned in a tool module of its own, for the same reason. It can need
 # a newer Go than the framework, and `go tool -modfile` never switches to the
 # version that the tool module names, so this line does. `+auto` keeps the switch
-# to the version of the framework where that one is newer.
+# to the version of the framework where that one is newer. Gremlins runs the tests
+# of the framework under the same version.
 GREMLINS_GO := $(shell sed -n 's/^go //p' .github/ci/gremlins/go.mod)
 GREMLINS ?= GOTOOLCHAIN=go$(GREMLINS_GO)+auto go tool -modfile=.github/ci/gremlins/go.mod gremlins
 
@@ -204,12 +205,12 @@ coverage: ## Run tests with coverage and fail below COVERAGE_FLOOR
 
 .PHONY: mutation
 mutation: ## Run the mutation tests, which change the code and expect a test to fail
-# The vector harness is test support, so a change to it says nothing about the
-# framework.
+# The vector harness and the fixtures are test support, so a change to them says
+# nothing about the framework.
 # The run needs VALKYRJA_VECTORS_PATH, the same as `test`.
 #
 # Warning: a busy computer causes false timeouts, so run nothing heavy beside it.
-	$(GREMLINS) unleash ./... --exclude-files '^vector/' \
+	$(GREMLINS) unleash ./... --exclude-files '^vector/|/fixtures/' \
 		--invert-bitwise --invert-loopctrl --timeout-min 30s --output $(MUTATION_REPORT)
 
 .PHONY: fmt
