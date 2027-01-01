@@ -10,31 +10,86 @@ package constant_test
 
 import (
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/valkyrjaio/valkyrja-go/v26/http/routing/constant"
 )
 
-func TestRegexUuidV4RequiresItsVersionAndVariant(t *testing.T) {
+func TestRegexUuidRequiresAVersionAndTheVariant(t *testing.T) {
 	t.Parallel()
 
-	pattern := regexp.MustCompile("^" + constant.RegexUuidV4 + "$")
+	general := regexp.MustCompile("^" + constant.RegexUuid + "$")
 
-	for value, want := range map[string]bool{
-		"78cbd961-d07b-4ef9-89a7-b4ec9d1a70f0": true,
-		"78cbd961-d07b-4ef9-99a7-b4ec9d1a70f0": true,
-		"78cbd961-d07b-4ef9-a9a7-b4ec9d1a70f0": true,
-		"78cbd961-d07b-4ef9-b9a7-b4ec9d1a70f0": true,
-		"78CBD961-D07B-4EF9-A9A7-B4EC9D1A70F0": true,
-		"78CBD961-D07B-4EF9-B9A7-B4EC9D1A70F0": true,
-		"78cbd961-d07b-4ef9-09a7-b4ec9d1a70f0": false,
-		"78cbd961-d07b-4ef9-79a7-b4ec9d1a70f0": false,
-		"78cbd961-d07b-4ef9-c9a7-b4ec9d1a70f0": false,
-		"78CBD961-D07B-4EF9-F9A7-B4EC9D1A70F0": false,
-		"78cbd961-d07b-7ef9-89a7-b4ec9d1a70f0": false,
+	for version, regex := range map[string]string{
+		"1": constant.RegexUuidV1,
+		"3": constant.RegexUuidV3,
+		"4": constant.RegexUuidV4,
+		"5": constant.RegexUuidV5,
+		"6": constant.RegexUuidV6,
+		"7": constant.RegexUuidV7,
+		"8": constant.RegexUuidV8,
 	} {
-		if got := pattern.MatchString(value); got != want {
-			t.Errorf("RegexUuidV4 matches %s = %t, want %t", value, got, want)
+		pattern := regexp.MustCompile("^" + regex + "$")
+
+		for variant, want := range map[string]bool{
+			"8": true, "9": true, "a": true, "b": true, "A": true, "B": true,
+			"0": false, "7": false, "c": false, "F": false,
+		} {
+			value := "78cbd961-d07b-" + version + "ef9-" + variant + "9a7-b4ec9d1a70f0"
+
+			if got := pattern.MatchString(value); got != want {
+				t.Errorf("the version %s pattern matches %s = %t, want %t", version, value, got, want)
+			}
+
+			if got := general.MatchString(value); got != want {
+				t.Errorf("RegexUuid matches %s = %t, want %t", value, got, want)
+			}
+		}
+
+		if value := "78cbd961-d07b-2ef9-89a7-b4ec9d1a70f0"; pattern.MatchString(value) {
+			t.Errorf("the version %s pattern matches the version 2 value %s", version, value)
+		}
+	}
+}
+
+func TestRegexUuidRejectsAnUnknownVersion(t *testing.T) {
+	t.Parallel()
+
+	pattern := regexp.MustCompile("^" + constant.RegexUuid + "$")
+
+	for _, version := range []string{"0", "9", "a", "F"} {
+		if value := "78cbd961-d07b-" + version + "ef9-89a7-b4ec9d1a70f0"; pattern.MatchString(value) {
+			t.Errorf("RegexUuid matches %s", value)
+		}
+	}
+}
+
+func TestRegexVlidRequiresTheLengthOfTheVersion(t *testing.T) {
+	t.Parallel()
+
+	general := regexp.MustCompile("^" + constant.RegexVlid + "$")
+	lengths := map[string]int{"1": 12, "2": 16, "3": 8, "4": 4}
+
+	for version, regex := range map[string]string{
+		"1": constant.RegexVlidV1,
+		"2": constant.RegexVlidV2,
+		"3": constant.RegexVlidV3,
+		"4": constant.RegexVlidV4,
+	} {
+		pattern := regexp.MustCompile("^" + regex + "$")
+
+		for _, length := range lengths {
+			value := "04YHJMN6F5XHM" + version + strings.Repeat("Z", length)
+			want := length == lengths[version]
+
+			if got := pattern.MatchString(value); got != want {
+				t.Errorf("the version %s pattern matches %s = %t, want %t", version, value, got, want)
+			}
+
+			if got := general.MatchString(value); got != want {
+				t.Errorf("RegexVlid matches %s = %t, want %t", value, got, want)
+			}
 		}
 	}
 }
