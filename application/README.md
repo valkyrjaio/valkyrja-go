@@ -15,9 +15,19 @@ app := kernel.NewValkyrja(manager.NewContainer(nil), data.NewConfig(
 	&httpprovider.HttpComponentProvider{},
 	&cliprovider.CliComponentProvider{},
 ))
+
+err := app.PublishProviderCallbacks()
+if err != nil {
+	return err
+}
 ```
 
 The application reads the timezone that the configuration names as it starts.
+
+`PublishProviderCallbacks` runs each callback of the configuration, and then walks
+[the provider tree](#the-provider-tree). It returns an error for a cycle. It does not
+walk the tree where the container holds the binding `valkyrja.container.data.ContainerData`,
+which a callback can set, because the container data replaces the walk.
 
 `ChildApplication` wraps a parent and reads the parent's providers. A worker that
 serves several requests in one process builds one, so each request gets its own
@@ -36,9 +46,20 @@ provider that its own component registers:
 | `GetCliProviders`       | Each CLI route provider            |
 | `GetHttpProviders`      | Each HTTP route provider           |
 
-The application walks the tree once, and it collects a provider that two
-components name only once. `GetProviders` returns every component provider,
-including the ones a named component pulled in.
+The application walks the tree once. Each component that a provider
+needs comes before the provider itself. `GetProviders` returns every component
+provider, including the ones a named component pulled in.
+
+The walk keeps a provider each time the tree names it. A provider that two
+components name registers twice, and the later registration replaces the earlier one.
+
+A provider that names itself, directly or through the components that it needs, is a
+cycle. `PublishProviderCallbacks` returns an `ApplicationProviderCycleError` for it, so
+break the cycle in the provider lists. The walk compares the types of the providers,
+because a provider list constructs new instances each time it runs.
+
+Warning: only `PublishProviderCallbacks` reports a cycle. `GetProviders` and each getter
+that reads it return no provider for a tree with a cycle, and no error.
 
 The other ports declare a CLI variant and an HTTP variant that override
 `getComponentProviders`. Go has no method override, so each variant is a provider

@@ -38,7 +38,7 @@ type applicationFixture struct {
 
 func (a *applicationFixture) GetContainer() containercontract.ContainerContract { return nil }
 
-func (a *applicationFixture) PublishProviderCallbacks() {}
+func (a *applicationFixture) PublishProviderCallbacks() error { return nil }
 
 func (a *applicationFixture) GetProviders() []applicationcontract.ComponentProviderContract {
 	return nil

@@ -41,6 +41,47 @@ same one. No component of the framework reads the key.
 Warning: the framework does not check the key. Code that encrypts or signs with an empty key
 can run without an error, so make your application fail when the key is empty.
 
+#### `PublishProviderCallbacks()` returns an error, and the provider walk keeps a repeat
+
+This change affects each application that calls `PublishProviderCallbacks()`, or that has its
+own implementation of `ApplicationContract`. It also affects an application with a component
+provider that names itself, directly or through the components that it needs. Version 26 skips
+such a provider without a report, or its walk never ends where a provider list constructs a
+provider with a field. Version 27 returns an `ApplicationProviderCycleError` of the package
+`application/throwable/exception`.
+
+1. Read the error. An application that does not call the method gets no error for a cycle, and
+   its provider lists are empty:
+
+   ```go
+   // Before
+   app.PublishProviderCallbacks()
+
+   // After
+   err := app.PublishProviderCallbacks()
+   if err != nil {
+       return err
+   }
+   ```
+
+   Add the return value to your own implementation of the contract:
+
+   ```go
+   // Before
+   func (a *AppApplication) PublishProviderCallbacks()
+
+   // After
+   func (a *AppApplication) PublishProviderCallbacks() error
+   ```
+
+2. Break each cycle in the provider lists. The message of the error names the path. The walk
+   compares types, so a provider cannot name another instance of its own type.
+3. Expect a provider that the tree names twice to be there twice in `GetProviders()`,
+   `GetContainerProviders()`, `GetEventProviders()`, `GetCliProviders()` and
+   `GetHttpProviders()`. Version 26 returns the same instance once. The provider also registers
+   twice, so the last registration decides where two providers register the same key or the same
+   name.
+
 ### Http
 
 #### The UUID and VLID route patterns reject a value that no version generates

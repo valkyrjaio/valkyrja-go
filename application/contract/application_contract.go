@@ -20,8 +20,11 @@ type ApplicationContract interface {
 	// GetContainer returns the container of the application.
 	GetContainer() containercontract.ContainerContract
 
-	// PublishProviderCallbacks runs each callback that the config holds.
-	PublishProviderCallbacks()
+	// PublishProviderCallbacks runs each callback that the config holds, and then
+	// walks the provider tree unless the container holds the container data. It
+	// returns an error where a component provider names itself through its
+	// dependencies.
+	PublishProviderCallbacks() error
 
 	// GetProviders returns every component provider, including the ones that a
 	// component provider names.

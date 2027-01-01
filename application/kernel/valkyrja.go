@@ -11,9 +11,13 @@ package kernel
 
 import (
 	"os"
+	"reflect"
+	"slices"
 
 	"github.com/valkyrjaio/valkyrja-go/v26/application/contract"
+	"github.com/valkyrjaio/valkyrja-go/v26/application/throwable/exception"
 	clicontract "github.com/valkyrjaio/valkyrja-go/v26/cli/contract"
+	containerconstant "github.com/valkyrjaio/valkyrja-go/v26/container/constant"
 	containercontract "github.com/valkyrjaio/valkyrja-go/v26/container/contract"
 	eventcontract "github.com/valkyrjaio/valkyrja-go/v26/event/contract"
 	httpcontract "github.com/valkyrjaio/valkyrja-go/v26/http/contract"
@@ -28,6 +32,7 @@ type Valkyrja struct {
 	config    contract.ConfigContract
 
 	providers          []contract.ComponentProviderContract
+	providersError     error
 	serviceProviders   []containercontract.ServiceProviderContract
 	eventProviders     []eventcontract.ListenerProviderContract
 	cliRouteProviders  []clicontract.CliRouteProviderContract
@@ -55,25 +60,29 @@ func (a *Valkyrja) GetContainer() containercontract.ContainerContract {
 	return a.container
 }
 
-// PublishProviderCallbacks runs each callback that the config holds.
-func (a *Valkyrja) PublishProviderCallbacks() {
+// PublishProviderCallbacks runs each callback that the config holds, and then
+// walks the provider tree unless the container holds the container data. It
+// returns an error where a component provider names itself through its
+// dependencies.
+func (a *Valkyrja) PublishProviderCallbacks() error {
 	for _, callback := range a.config.GetCallbacks() {
 		callback(a)
 	}
+
+	// The container data replaces the walk, and a callback can set it. A walk
+	// that failed before this point built that data from no provider.
+	if a.providersError == nil && a.container.IsSingleton(containerconstant.ContainerDataServiceID) {
+		return nil
+	}
+
+	return a.walkProviders()
 }
 
 // GetProviders returns every component provider, including the ones that a
-// component provider names.
+// component provider names. It returns none where the tree holds a cycle, which
+// PublishProviderCallbacks reports.
 func (a *Valkyrja) GetProviders() []contract.ComponentProviderContract {
-	if len(a.providers) > 0 {
-		return a.providers
-	}
-
-	seen := map[contract.ComponentProviderContract]bool{}
-
-	for _, provider := range a.config.GetProviders() {
-		a.collectProviders(provider, seen)
-	}
+	_ = a.walkProviders()
 
 	return a.providers
 }
@@ -84,18 +93,8 @@ func (a *Valkyrja) GetContainerProviders() []containercontract.ServiceProviderCo
 		return a.serviceProviders
 	}
 
-	seen := map[containercontract.ServiceProviderContract]bool{}
-
 	for _, provider := range a.GetProviders() {
-		for _, serviceProvider := range provider.GetContainerProviders(a) {
-			if seen[serviceProvider] {
-				continue
-			}
-
-			seen[serviceProvider] = true
-
-			a.serviceProviders = append(a.serviceProviders, serviceProvider)
-		}
+		a.serviceProviders = append(a.serviceProviders, provider.GetContainerProviders(a)...)
 	}
 
 	return a.serviceProviders
@@ -107,18 +106,8 @@ func (a *Valkyrja) GetEventProviders() []eventcontract.ListenerProviderContract 
 		return a.eventProviders
 	}
 
-	seen := map[eventcontract.ListenerProviderContract]bool{}
-
 	for _, provider := range a.GetProviders() {
-		for _, eventProvider := range provider.GetEventProviders(a) {
-			if seen[eventProvider] {
-				continue
-			}
-
-			seen[eventProvider] = true
-
-			a.eventProviders = append(a.eventProviders, eventProvider)
-		}
+		a.eventProviders = append(a.eventProviders, provider.GetEventProviders(a)...)
 	}
 
 	return a.eventProviders
@@ -130,18 +119,8 @@ func (a *Valkyrja) GetCliProviders() []clicontract.CliRouteProviderContract {
 		return a.cliRouteProviders
 	}
 
-	seen := map[clicontract.CliRouteProviderContract]bool{}
-
 	for _, provider := range a.GetProviders() {
-		for _, cliProvider := range provider.GetCliProviders(a) {
-			if seen[cliProvider] {
-				continue
-			}
-
-			seen[cliProvider] = true
-
-			a.cliRouteProviders = append(a.cliRouteProviders, cliProvider)
-		}
+		a.cliRouteProviders = append(a.cliRouteProviders, provider.GetCliProviders(a)...)
 	}
 
 	return a.cliRouteProviders
@@ -153,18 +132,8 @@ func (a *Valkyrja) GetHttpProviders() []httpcontract.HttpRouteProviderContract {
 		return a.httpRouteProviders
 	}
 
-	seen := map[httpcontract.HttpRouteProviderContract]bool{}
-
 	for _, provider := range a.GetProviders() {
-		for _, httpProvider := range provider.GetHttpProviders(a) {
-			if seen[httpProvider] {
-				continue
-			}
-
-			seen[httpProvider] = true
-
-			a.httpRouteProviders = append(a.httpRouteProviders, httpProvider)
-		}
+		a.httpRouteProviders = append(a.httpRouteProviders, provider.GetHttpProviders(a)...)
 	}
 
 	return a.httpRouteProviders
@@ -185,23 +154,53 @@ func (a *Valkyrja) GetVersion() string {
 	return a.config.GetVersion()
 }
 
-// collectProviders walks what the provider names, depth first, and records the
-// provider after the ones it names.
-func (a *Valkyrja) collectProviders(
-	provider contract.ComponentProviderContract,
-	seen map[contract.ComponentProviderContract]bool,
-) {
-	if seen[provider] {
-		return
+// walkProviders walks the provider tree once. A walk that fails holds no partial
+// list.
+func (a *Valkyrja) walkProviders() error {
+	if len(a.providers) > 0 || a.providersError != nil {
+		return a.providersError
 	}
 
-	seen[provider] = true
+	for _, provider := range a.config.GetProviders() {
+		err := a.collectProviders(provider, nil)
+		if err != nil {
+			a.providers = nil
+			a.providersError = err
+
+			return err
+		}
+	}
+
+	return nil
+}
+
+// collectProviders walks what the provider names, depth first, and records the
+// provider after the ones it names. The path holds the types of the providers
+// from the config to this one.
+func (a *Valkyrja) collectProviders(
+	provider contract.ComponentProviderContract,
+	path []reflect.Type,
+) error {
+	// A provider list constructs a new instance each time it runs, so the path
+	// compares types.
+	providerType := reflect.TypeOf(provider)
+	isCycle := slices.Contains(path, providerType)
+	path = append(path, providerType)
+
+	if isCycle {
+		return exception.NewApplicationProviderCycleError(getTypeNames(path))
+	}
 
 	for _, subProvider := range provider.GetComponentProviders(a) {
-		a.collectProviders(subProvider, seen)
+		err := a.collectProviders(subProvider, path)
+		if err != nil {
+			return err
+		}
 	}
 
 	a.providers = append(a.providers, provider)
+
+	return nil
 }
 
 // bootstrapTimezone sets the timezone that the config names.
@@ -209,4 +208,19 @@ func (a *Valkyrja) bootstrapTimezone() {
 	// The other ports assign the variable and read no result, so a failure
 	// here changes nothing that the application can act on.
 	_ = os.Setenv(timezoneEnvName, a.config.GetTimezone())
+}
+
+// getTypeNames returns the name of each type without its package.
+func getTypeNames(types []reflect.Type) []string {
+	names := make([]string, 0, len(types))
+
+	for _, providerType := range types {
+		if providerType.Kind() == reflect.Pointer {
+			providerType = providerType.Elem()
+		}
+
+		names = append(names, providerType.Name())
+	}
+
+	return names
 }

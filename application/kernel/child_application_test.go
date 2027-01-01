@@ -9,12 +9,14 @@
 package kernel_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/valkyrjaio/valkyrja-go/v26/application/contract"
 	"github.com/valkyrjaio/valkyrja-go/v26/application/data"
 	"github.com/valkyrjaio/valkyrja-go/v26/application/fixtures"
 	"github.com/valkyrjaio/valkyrja-go/v26/application/kernel"
+	"github.com/valkyrjaio/valkyrja-go/v26/application/throwable/exception"
 	"github.com/valkyrjaio/valkyrja-go/v26/container/manager"
 )
 
@@ -51,7 +53,7 @@ func TestTheChildReadsEverythingElseFromItsParent(t *testing.T) {
 	parent := kernel.NewValkyrja(manager.NewContainer(nil), config)
 	child := kernel.NewChildApplication(parent, manager.NewContainer(nil))
 
-	child.PublishProviderCallbacks()
+	_ = child.PublishProviderCallbacks()
 
 	if ran != 1 {
 		t.Errorf("the child must run the parent's callbacks, but ran: %d", ran)
@@ -87,5 +89,19 @@ func TestTheChildReadsEverythingElseFromItsParent(t *testing.T) {
 
 	if child.GetVersion() != testVersion {
 		t.Errorf("the child must read the parent's version, but is: %s", child.GetVersion())
+	}
+}
+
+func TestTheChildReturnsTheErrorOfItsParent(t *testing.T) {
+	t.Parallel()
+
+	parent := newApplication(&fixtures.SelfCycleComponentProviderFixture{})
+	child := kernel.NewChildApplication(parent, manager.NewContainer(nil))
+
+	err := child.PublishProviderCallbacks()
+
+	_, isCycleError := errors.AsType[*exception.ApplicationProviderCycleError](err)
+	if !isCycleError {
+		t.Errorf("the child must return the error of its parent, but returned: %v", err)
 	}
 }
