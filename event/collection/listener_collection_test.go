@@ -351,17 +351,20 @@ func TestSetFromDataSkipsAListenerNameWithNoFactory(t *testing.T) {
 	listenerCollection := collection.NewListenerCollection()
 
 	listenerCollection.SetFromData(data.NewEventData(
-		map[string][]string{fixtures.EventFixtureID: {firstListenerID, "missing"}},
+		map[string][]string{fixtures.EventFixtureID: {firstListenerID, "missing", secondListenerID}},
 		map[string]contract.ListenerFactory{
 			firstListenerID: func() contract.ListenerContract {
 				return newListener(fixtures.EventFixtureID, firstListenerID)
+			},
+			secondListenerID: func() contract.ListenerContract {
+				return newListener(fixtures.EventFixtureID, secondListenerID)
 			},
 		},
 	))
 
 	names := getNames(listenerCollection.GetListenersForEventByID(fixtures.EventFixtureID))
 
-	if !slices.Equal(names, []string{firstListenerID}) {
-		t.Errorf("a name with no factory must be skipped, but the listeners are: %v", names)
+	if !slices.Equal(names, []string{firstListenerID, secondListenerID}) {
+		t.Errorf("only the name with no factory must be skipped, but the listeners are: %v", names)
 	}
 }
