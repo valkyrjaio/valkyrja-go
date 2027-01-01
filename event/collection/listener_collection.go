@@ -123,7 +123,8 @@ func (c *ListenerCollection) GetListenersForEventByID(eventID string) []contract
 	return c.getListenersByID(listenerIDs)
 }
 
-// SetListenersForEvent files each listener for the event.
+// SetListenersForEvent replaces every listener for the event with the given
+// listeners.
 func (c *ListenerCollection) SetListenersForEvent(
 	event contract.EventContract,
 	listeners ...contract.ListenerContract,
@@ -131,11 +132,14 @@ func (c *ListenerCollection) SetListenersForEvent(
 	c.SetListenersForEventByID(event.GetEventID(), listeners...)
 }
 
-// SetListenersForEventByID files each listener for the event identifier.
+// SetListenersForEventByID replaces every listener for the event identifier with
+// the given listeners.
 func (c *ListenerCollection) SetListenersForEventByID(
 	eventID string,
 	listeners ...contract.ListenerContract,
 ) {
+	c.RemoveListenersForEventByID(eventID)
+
 	for _, listener := range listeners {
 		c.AddListener(listener.WithEventID(eventID))
 	}

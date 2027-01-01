@@ -48,10 +48,12 @@ type ListenerCollectionContract interface {
 	// in the order that the collection recorded them.
 	GetListenersForEventByID(eventID string) []ListenerContract
 
-	// SetListenersForEvent files each listener for the event.
+	// SetListenersForEvent replaces every listener for the event with the given
+	// listeners.
 	SetListenersForEvent(event EventContract, listeners ...ListenerContract)
 
-	// SetListenersForEventByID files each listener for the event identifier.
+	// SetListenersForEventByID replaces every listener for the event identifier
+	// with the given listeners.
 	SetListenersForEventByID(eventID string, listeners ...ListenerContract)
 
 	// RemoveListenersForEvent removes every listener for the event.
