@@ -91,6 +91,10 @@ goroutines that ask for the same unresolved key at the same time can each run
 it. For a key that `BindSingleton` binds, every goroutine gets the first
 instance that the container records.
 
+Warning: a publisher that calls `SetSingleton` can run twice at the same time,
+and the later instance replaces the earlier one. Resolve such a key at boot when
+the instance holds state.
+
 ## The Container's State
 
 `GetData` returns the container's state as a value, and `SetFromData` replaces

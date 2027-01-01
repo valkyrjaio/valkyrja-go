@@ -67,12 +67,7 @@ func (c *Container) GetData() contract.ContainerDataContract {
 	c.mutex.RLock()
 	defer c.mutex.RUnlock()
 
-	return data.NewContainerData(
-		maps.Clone(c.aliases),
-		maps.Clone(c.callbacks),
-		maps.Clone(c.services),
-		maps.Clone(c.singletons),
-	)
+	return data.NewContainerData(c.aliases, c.callbacks, c.services, c.singletons)
 }
 
 // SetFromData merges the state into the container.
