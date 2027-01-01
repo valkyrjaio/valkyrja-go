@@ -11,8 +11,8 @@ package contract
 type ValkyrjaThrowable interface {
 	error
 
-	// GetTraceCode returns a stable identifier for the site that raised the
-	// error. Two errors raised at the same site share a trace code, and a
-	// reader quotes the code to locate the site.
+	// GetTraceCode returns a stable identifier for the type of the error and the
+	// code path that raised it. Two errors of one type from the same code path
+	// share a trace code, so an application can count them.
 	GetTraceCode() string
 }
