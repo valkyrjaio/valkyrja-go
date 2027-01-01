@@ -19,13 +19,13 @@ func TestGetTextReturnsTheReasonPhrase(t *testing.T) {
 	t.Parallel()
 
 	tests := map[constant.StatusCode]string{
-		constant.StatusCodeContinue:            "Continue",
-		constant.StatusCodeOk:                  "OK",
-		constant.StatusCodeNotFound:            "Not Found",
-		constant.StatusCodePayloadTooLarge:     "Content Too Large",
-		constant.StatusCodeIAmATeapot:          "I'm a teapot",
-		constant.StatusCodeUnprocessableEntity: "Unprocessable Content",
-		constant.StatusCodeInternalServerError: "Internal Server Error",
+		constant.StatusCodeContinue:             "Continue",
+		constant.StatusCodeOk:                   "OK",
+		constant.StatusCodeNotFound:             "Not Found",
+		constant.StatusCodeContentTooLarge:      "Content Too Large",
+		constant.StatusCodeImATeapot:            "I'm a teapot",
+		constant.StatusCodeUnprocessableContent: "Unprocessable Content",
+		constant.StatusCodeInternalServerError:  "Internal Server Error",
 	}
 
 	for code, text := range tests {
