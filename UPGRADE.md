@@ -10,6 +10,37 @@ newest version comes first.
 Upgrade the application to the latest version 26 release first. This guide starts
 from that release.
 
+### Application
+
+#### The application key has no default
+
+This change affects an application that reads `GetKey()` and does not set `Key`, and an
+application that uses the constant `data.DefaultKey`. `NewConfig` now leaves `Key` empty. In
+version 26 it is `some_secret_app_key`. The constant is removed.
+
+The default was a published key, because every installation of the framework carried the
+same one. No component of the framework reads the key.
+
+1. Set `Key` to a secret of your own. Read it from the secret store of the deployment:
+
+   ```go
+   // Before
+   config := data.NewConfig(&provider.ApplicationComponentProvider{})
+
+   // After
+   config := data.NewConfig(&provider.ApplicationComponentProvider{})
+   config.Key = os.Getenv("APP_KEY")
+
+   if config.Key == "" {
+       panic("APP_KEY is not set")
+   }
+   ```
+
+2. Encrypt or sign again each value that you protected with the version 26 default.
+
+Warning: the framework does not check the key. Code that encrypts or signs with an empty key
+can run without an error, so make your application fail when the key is empty.
+
 ### Http
 
 #### The UUID and VLID route patterns reject a value that no version generates

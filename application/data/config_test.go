@@ -42,8 +42,8 @@ func TestNewConfigTakesEachDefault(t *testing.T) {
 		t.Errorf("GetTimezone must be the default, but is: %s", config.GetTimezone())
 	}
 
-	if config.GetKey() != data.DefaultKey {
-		t.Errorf("GetKey must be the default, but is: %s", config.GetKey())
+	if config.GetKey() != "" {
+		t.Errorf("GetKey must be empty by default, but is: %s", config.GetKey())
 	}
 
 	if config.GetDataPath() != data.DefaultDataPath {

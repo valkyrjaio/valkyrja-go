@@ -59,7 +59,7 @@ caller changes a field afterwards.
 | `Environment`   | `production`                        |
 | `DebugMode`     | `false`                             |
 | `Timezone`      | `UTC`                               |
-| `Key`           | `some_secret_app_key`               |
+| `Key`           | Empty                               |
 | `DataPath`      | `App/Provider/Data`                 |
 | `DataNamespace` | `App/Provider/Data`                 |
 
@@ -76,6 +76,10 @@ config.RequestReceivedMiddleware = []string{"App.Http.Middleware.TrustProxies"}
 Warning: a response carries what went wrong only in debug mode. A production
 application leaves `DebugMode` false, so a failure never tells a client about the
 inside of the application.
+
+Warning: `Key` has no default. A default key is a published key, because every installation
+of the framework carries the same one. Set `Key` to a secret of your own where the
+application uses it.
 
 ## Directories
 
