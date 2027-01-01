@@ -13,6 +13,10 @@ package constant
 // uuidPart is one hexadecimal character of a UUID.
 const uuidPart = "[0-9A-Fa-f]"
 
+// uuidVariant is the first digit of the fourth group of a UUID. RFC 9562 sets
+// the variant bits to 10, so the digit is 8, 9, a, or b.
+const uuidVariant = "[89abAB]"
+
 // ulidVlidChars is the alphabet that a ULID and a VLID are written in.
 const ulidVlidChars = "0123456789ABCDEFGHJKMNPQRSTVWXYZabcdefghjkmnpqrstvwxyz"
 
@@ -53,43 +57,44 @@ const (
 	RegexAlphaNumUnderscore = `\w+`
 
 	// RegexUuid matches a UUID of any version.
-	RegexUuid = uuidPart + `{8}-` + uuidPart + `{4}-` + uuidPart + `{4}-` +
-		uuidPart + `{4}-` + uuidPart + `{12}`
+	RegexUuid = uuidPart + `{8}-` + uuidPart + `{4}-[1-8]` + uuidPart + `{3}-` +
+		uuidVariant + uuidPart + `{3}-` + uuidPart + `{12}`
 
 	// RegexUuidV1 matches a version 1 UUID.
 	RegexUuidV1 = uuidPart + `{8}-` + uuidPart + `{4}-[1]` + uuidPart + `{3}-` +
-		uuidPart + `{4}-` + uuidPart + `{12}`
+		uuidVariant + uuidPart + `{3}-` + uuidPart + `{12}`
 
 	// RegexUuidV3 matches a version 3 UUID.
 	RegexUuidV3 = uuidPart + `{8}-` + uuidPart + `{4}-[3]` + uuidPart + `{3}-` +
-		uuidPart + `{4}-` + uuidPart + `{12}`
+		uuidVariant + uuidPart + `{3}-` + uuidPart + `{12}`
 
 	// RegexUuidV4 matches a version 4 UUID.
 	RegexUuidV4 = uuidPart + `{8}-` + uuidPart + `{4}-[4]` + uuidPart + `{3}-` +
-		uuidPart + `{4}-` + uuidPart + `{12}`
+		uuidVariant + uuidPart + `{3}-` + uuidPart + `{12}`
 
 	// RegexUuidV5 matches a version 5 UUID.
 	RegexUuidV5 = uuidPart + `{8}-` + uuidPart + `{4}-[5]` + uuidPart + `{3}-` +
-		uuidPart + `{4}-` + uuidPart + `{12}`
+		uuidVariant + uuidPart + `{3}-` + uuidPart + `{12}`
 
 	// RegexUuidV6 matches a version 6 UUID.
 	RegexUuidV6 = uuidPart + `{8}-` + uuidPart + `{4}-[6]` + uuidPart + `{3}-` +
-		uuidPart + `{4}-` + uuidPart + `{12}`
+		uuidVariant + uuidPart + `{3}-` + uuidPart + `{12}`
 
 	// RegexUuidV7 matches a version 7 UUID.
 	RegexUuidV7 = uuidPart + `{8}-` + uuidPart + `{4}-[7]` + uuidPart + `{3}-` +
-		uuidPart + `{4}-` + uuidPart + `{12}`
+		uuidVariant + uuidPart + `{3}-` + uuidPart + `{12}`
 
 	// RegexUuidV8 matches a version 8 UUID.
 	RegexUuidV8 = uuidPart + `{8}-` + uuidPart + `{4}-[8]` + uuidPart + `{3}-` +
-		uuidPart + `{4}-` + uuidPart + `{12}`
+		uuidVariant + uuidPart + `{3}-` + uuidPart + `{12}`
 
 	// RegexUlid matches a ULID.
 	RegexUlid = `[0-7][` + ulidVlidChars + `]{25}`
 
-	// RegexVlid matches a VLID of any version.
-	RegexVlid = `[0-7][` + ulidVlidChars + `]{12}[1-4][` + ulidVlidChars + `]{4}` +
-		`([` + ulidVlidChars + `]{4})?([` + ulidVlidChars + `]{4})?([` + ulidVlidChars + `]{4})?`
+	// RegexVlid matches a VLID of any version. The version sets the length.
+	RegexVlid = `[0-7][` + ulidVlidChars + `]{12}(?:` +
+		`1[` + ulidVlidChars + `]{12}|2[` + ulidVlidChars + `]{16}|` +
+		`3[` + ulidVlidChars + `]{8}|4[` + ulidVlidChars + `]{4})`
 
 	// RegexVlidV1 matches a version 1 VLID.
 	RegexVlidV1 = `[0-7][` + ulidVlidChars + `]{12}[1][` + ulidVlidChars + `]{12}`
