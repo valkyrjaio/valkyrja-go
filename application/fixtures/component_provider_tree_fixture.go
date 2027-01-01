@@ -54,3 +54,16 @@ func (p *CycleEndComponentProviderFixture) GetComponentProviders(
 ) []contract.ComponentProviderContract {
 	return []contract.ComponentProviderContract{&CycleStartComponentProviderFixture{}}
 }
+
+// ValueComponentProviderFixture is a component provider that is no pointer, and
+// that names itself.
+type ValueComponentProviderFixture struct {
+	*ComponentProviderFixture
+}
+
+// GetComponentProviders returns a new provider of the same type.
+func (p ValueComponentProviderFixture) GetComponentProviders(
+	_ contract.ApplicationContract,
+) []contract.ComponentProviderContract {
+	return []contract.ComponentProviderContract{ValueComponentProviderFixture{}}
+}

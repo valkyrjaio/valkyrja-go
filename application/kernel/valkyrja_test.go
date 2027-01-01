@@ -35,18 +35,6 @@ func newApplication(providers ...contract.ComponentProviderContract) *kernel.Val
 	return kernel.NewValkyrja(manager.NewContainer(nil), data.NewConfig(providers...))
 }
 
-// valueProvider is a provider that is no pointer, and that names itself.
-type valueProvider struct {
-	*fixtures.ComponentProviderFixture
-}
-
-// GetComponentProviders returns a new provider of the same type.
-func (p valueProvider) GetComponentProviders(
-	_ contract.ApplicationContract,
-) []contract.ComponentProviderContract {
-	return []contract.ComponentProviderContract{valueProvider{}}
-}
-
 func TestGetContainerReturnsTheContainer(t *testing.T) {
 	t.Parallel()
 
@@ -164,10 +152,10 @@ func TestPublishProviderCallbacksReturnsAnErrorForACycle(t *testing.T) {
 func TestTheCycleErrorNamesAProviderThatIsNoPointer(t *testing.T) {
 	t.Parallel()
 
-	err := newApplication(valueProvider{}).PublishProviderCallbacks()
+	err := newApplication(fixtures.ValueComponentProviderFixture{}).PublishProviderCallbacks()
 
-	expected := "Component provider `valueProvider` names itself through its dependencies: " +
-		"valueProvider -> valueProvider."
+	expected := "Component provider `ValueComponentProviderFixture` names itself through its dependencies: " +
+		"ValueComponentProviderFixture -> ValueComponentProviderFixture."
 	if err == nil || err.Error() != expected {
 		t.Errorf("the message must name the provider, but the error is: %v", err)
 	}
