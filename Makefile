@@ -20,10 +20,11 @@ GOLANGCI_LINT ?= go tool -modfile=.github/ci/lint/go.mod golangci-lint
 VALKYRJALINT ?= go tool -modfile=.github/ci/lint/go.mod valkyrjalint
 
 # Gremlins is pinned in a tool module of its own, for the same reason. It can need
-# another Go version than the framework, and `go tool -modfile` never switches to
-# the version that the tool module names, so this line does.
+# a newer Go than the framework, and `go tool -modfile` never switches to the
+# version that the tool module names, so this line does. `+auto` keeps the switch
+# to the version of the framework where that one is newer.
 GREMLINS_GO := $(shell sed -n 's/^go //p' .github/ci/gremlins/go.mod)
-GREMLINS ?= GOTOOLCHAIN=go$(GREMLINS_GO) go tool -modfile=.github/ci/gremlins/go.mod gremlins
+GREMLINS ?= GOTOOLCHAIN=go$(GREMLINS_GO)+auto go tool -modfile=.github/ci/gremlins/go.mod gremlins
 
 # Where `mutation` writes its report.
 MUTATION_REPORT ?= mutation.out
