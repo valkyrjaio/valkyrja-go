@@ -85,10 +85,10 @@ func TestTheCheckoutIsAtThePinnedRevision(t *testing.T) {
 	revision, ok := loader.GetCheckoutRevision()
 	if !ok {
 		if isContinuousIntegration() {
-			t.Fatal("Git reported no revision for the architecture checkout, so CI cannot check the pin.")
+			t.Fatal("Git reported no revision for the Forseti checkout, so CI cannot check the pin.")
 		}
 
-		t.Skip("Git reported no revision for the architecture checkout, so the pin cannot be compared.")
+		t.Skip("Git reported no revision for the Forseti checkout, so the pin cannot be compared.")
 	}
 
 	pinned, err := loader.GetPinnedRevision()
@@ -97,7 +97,7 @@ func TestTheCheckoutIsAtThePinnedRevision(t *testing.T) {
 	}
 
 	if revision != pinned {
-		t.Errorf("The architecture checkout is at %s and parity.json pins %s, so the vectors may differ from CI.", revision, pinned)
+		t.Errorf("The Forseti checkout is at %s and parity.json pins %s, so the vectors may differ from CI.", revision, pinned)
 	}
 
 	changes, err := loader.GetCheckoutChanges()
@@ -106,7 +106,7 @@ func TestTheCheckoutIsAtThePinnedRevision(t *testing.T) {
 	}
 
 	if len(changes) > 0 {
-		t.Errorf("The architecture checkout has local changes, so the vectors may differ from CI: %s", strings.Join(changes, ", "))
+		t.Errorf("The Forseti checkout has local changes, so the vectors may differ from CI: %s", strings.Join(changes, ", "))
 	}
 }
 

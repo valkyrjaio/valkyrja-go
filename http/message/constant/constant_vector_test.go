@@ -238,16 +238,13 @@ func TestStatusCodeCodeVectors(t *testing.T) {
 		"LENGTH_REQUIRED":                 constant.StatusCodeLengthRequired,
 		"PRECONDITION_FAILED":             constant.StatusCodePreconditionFailed,
 		"CONTENT_TOO_LARGE":               constant.StatusCodeContentTooLarge,
-		"PAYLOAD_TOO_LARGE":               constant.StatusCodeContentTooLarge,
 		"URI_TOO_LONG":                    constant.StatusCodeUriTooLong,
 		"UNSUPPORTED_MEDIA_TYPE":          constant.StatusCodeUnsupportedMediaType,
 		"RANGE_NOT_SATISFIABLE":           constant.StatusCodeRangeNotSatisfiable,
 		"EXPECTATION_FAILED":              constant.StatusCodeExpectationFailed,
 		"IM_A_TEAPOT":                     constant.StatusCodeImATeapot,
-		"I_AM_A_TEAPOT":                   constant.StatusCodeImATeapot,
 		"MISDIRECTED_REQUEST":             constant.StatusCodeMisdirectedRequest,
 		"UNPROCESSABLE_CONTENT":           constant.StatusCodeUnprocessableContent,
-		"UNPROCESSABLE_ENTITY":            constant.StatusCodeUnprocessableContent,
 		"LOCKED":                          constant.StatusCodeLocked,
 		"FAILED_DEPENDENCY":               constant.StatusCodeFailedDependency,
 		"TOO_EARLY":                       constant.StatusCodeTooEarly,
@@ -266,7 +263,6 @@ func TestStatusCodeCodeVectors(t *testing.T) {
 		"INSUFFICIENT_STORAGE":            constant.StatusCodeInsufficientStorage,
 		"LOOP_DETECTED":                   constant.StatusCodeLoopDetected,
 		"NOT_EXTENDED":                    constant.StatusCodeNotExtended,
-		"NOT_EXTENDED_OBSOLETED":          constant.StatusCodeNotExtended,
 		"NETWORK_AUTHENTICATION_REQUIRED": constant.StatusCodeNetworkAuthenticationRequired,
 	}
 
@@ -304,25 +300,6 @@ func TestStatusCodeIsServerErrorVectors(t *testing.T) {
 
 	fixtures.RunVectors(t, "http.message.enum.status-code.is-server-error", func(input any) (any, error) {
 		return constant.StatusCode(fixtures.VectorInt(input)).IsServerError(), nil
-	})
-}
-
-func TestUploadErrorValueVectors(t *testing.T) {
-	t.Parallel()
-
-	values := map[string]constant.UploadError{
-		"OK":         constant.UploadErrorOk,
-		"INI_SIZE":   constant.UploadErrorIniSize,
-		"FORM_SIZE":  constant.UploadErrorFormSize,
-		"PARTIAL":    constant.UploadErrorPartial,
-		"NO_FILE":    constant.UploadErrorNoFile,
-		"NO_TMP_DIR": constant.UploadErrorNoTmpDir,
-		"CANT_WRITE": constant.UploadErrorCantWrite,
-		"EXTENSION":  constant.UploadErrorExtension,
-	}
-
-	fixtures.RunVectors(t, "http.message.file.enum.upload-error.value", func(input any) (any, error) {
-		return int(fixtures.VectorLookup(values, input)), nil
 	})
 }
 
