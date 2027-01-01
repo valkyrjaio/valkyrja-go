@@ -174,22 +174,22 @@ func TestProvideVectorsReportsNoCheckout(t *testing.T) {
 
 	runWithDouble(t, func() { provideVectors(double, "probe.message.port") })
 
-	if !strings.Contains(double.fatal, "architecture checkout") {
+	if !strings.Contains(double.fatal, "Forseti checkout") {
 		t.Errorf("expected the missing checkout to be reported, and it recorded %q", double.fatal)
 	}
 }
 
 func TestProvideVectorsReportsAnOperationWithNoVectorFile(t *testing.T) {
-	architecture := t.TempDir()
+	checkout := t.TempDir()
 
-	err := os.MkdirAll(filepath.Join(architecture, "component"), 0o750)
+	err := os.MkdirAll(filepath.Join(checkout, "component"), 0o750)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	double := &vectorTestDoubleFixture{temporaryDirectory: t.TempDir()}
 
-	t.Setenv(PathVariable, architecture)
+	t.Setenv(PathVariable, checkout)
 
 	runWithDouble(t, func() { provideVectors(double, "probe.message.missing") })
 

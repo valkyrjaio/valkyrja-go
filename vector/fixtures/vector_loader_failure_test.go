@@ -21,24 +21,24 @@ import (
 var errNoSpace = errors.New("no space left on device")
 
 // newManifestFixture writes a manifest and returns a loader that reads it.
-func newManifestFixture(t *testing.T, architecture string) *VectorLoaderFixture {
+func newManifestFixture(t *testing.T, checkout string) *VectorLoaderFixture {
 	t.Helper()
 
-	manifestPath := filepath.Join(architecture, "parity.json")
+	manifestPath := filepath.Join(checkout, "parity.json")
 
 	err := os.WriteFile(manifestPath, []byte(`{"vectors":"abc","components":[]}`), 0o600)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	return NewVectorLoaderFixture(architecture, manifestPath)
+	return NewVectorLoaderFixture(checkout, manifestPath)
 }
 
 // newVectorFileFixture writes the one vector file that these tests read.
-func newVectorFileFixture(t *testing.T, architecture string, contents string) {
+func newVectorFileFixture(t *testing.T, checkout string, contents string) {
 	t.Helper()
 
-	directory := filepath.Join(architecture, "component", "probe", "vectors")
+	directory := filepath.Join(checkout, "component", "probe", "vectors")
 
 	err := os.MkdirAll(directory, 0o750)
 	if err != nil {
@@ -83,10 +83,10 @@ func TestReadJSONReportsAFileItCannotDecode(t *testing.T) {
 func TestProvideReportsAVectorFileItCannotDecode(t *testing.T) {
 	t.Parallel()
 
-	architecture := t.TempDir()
-	newVectorFileFixture(t, architecture, "{not json")
+	checkout := t.TempDir()
+	newVectorFileFixture(t, checkout, "{not json")
 
-	loader := newManifestFixture(t, architecture)
+	loader := newManifestFixture(t, checkout)
 
 	_, err := loader.Provide("probe.message.port")
 	if err == nil || !strings.Contains(err.Error(), "cannot decode") {
@@ -97,11 +97,11 @@ func TestProvideReportsAVectorFileItCannotDecode(t *testing.T) {
 func TestProvideReportsAManifestItCannotRead(t *testing.T) {
 	t.Parallel()
 
-	architecture := t.TempDir()
-	newVectorFileFixture(t, architecture,
+	checkout := t.TempDir()
+	newVectorFileFixture(t, checkout,
 		`{"operation":"probe.message.port","cases":[{"id":"a","expect":1}]}`)
 
-	loader := NewVectorLoaderFixture(architecture, filepath.Join(architecture, "missing.json"))
+	loader := NewVectorLoaderFixture(checkout, filepath.Join(checkout, "missing.json"))
 
 	_, err := loader.Provide("probe.message.port")
 	if err == nil || !strings.Contains(err.Error(), "cannot read") {
@@ -112,8 +112,8 @@ func TestProvideReportsAManifestItCannotRead(t *testing.T) {
 func TestGetPinnedRevisionReportsAManifestItCannotRead(t *testing.T) {
 	t.Parallel()
 
-	architecture := t.TempDir()
-	loader := NewVectorLoaderFixture(architecture, filepath.Join(architecture, "missing.json"))
+	checkout := t.TempDir()
+	loader := NewVectorLoaderFixture(checkout, filepath.Join(checkout, "missing.json"))
 
 	_, err := loader.GetPinnedRevision()
 	if err == nil {
@@ -124,8 +124,8 @@ func TestGetPinnedRevisionReportsAManifestItCannotRead(t *testing.T) {
 func TestGetDeclaredComponentsReportsAManifestItCannotRead(t *testing.T) {
 	t.Parallel()
 
-	architecture := t.TempDir()
-	loader := NewVectorLoaderFixture(architecture, filepath.Join(architecture, "missing.json"))
+	checkout := t.TempDir()
+	loader := NewVectorLoaderFixture(checkout, filepath.Join(checkout, "missing.json"))
 
 	_, err := loader.GetDeclaredComponents()
 	if err == nil {
@@ -149,11 +149,11 @@ func TestGetKnownComponentsReportsACheckoutPathThatIsNoPattern(t *testing.T) {
 func TestGetKnownComponentsListsEveryComponentThatHoldsVectors(t *testing.T) {
 	t.Parallel()
 
-	architecture := t.TempDir()
-	newVectorFileFixture(t, architecture,
+	checkout := t.TempDir()
+	newVectorFileFixture(t, checkout,
 		`{"operation":"probe.message.port","cases":[{"id":"a","expect":1}]}`)
 
-	loader := newManifestFixture(t, architecture)
+	loader := newManifestFixture(t, checkout)
 
 	components, err := loader.GetKnownComponents()
 	if err != nil {
@@ -168,8 +168,8 @@ func TestGetKnownComponentsListsEveryComponentThatHoldsVectors(t *testing.T) {
 func TestGetOperationsReportsAComponentNameThatIsNoPattern(t *testing.T) {
 	t.Parallel()
 
-	architecture := t.TempDir()
-	loader := newManifestFixture(t, architecture)
+	checkout := t.TempDir()
+	loader := newManifestFixture(t, checkout)
 
 	// The component becomes part of a glob, so a name that is no pattern cannot
 	// be listed.
@@ -182,10 +182,10 @@ func TestGetOperationsReportsAComponentNameThatIsNoPattern(t *testing.T) {
 func TestGetOperationsReportsAVectorFileItCannotDecode(t *testing.T) {
 	t.Parallel()
 
-	architecture := t.TempDir()
-	newVectorFileFixture(t, architecture, "{not json")
+	checkout := t.TempDir()
+	newVectorFileFixture(t, checkout, "{not json")
 
-	loader := newManifestFixture(t, architecture)
+	loader := newManifestFixture(t, checkout)
 
 	_, err := loader.GetOperations("probe")
 	if err == nil || !strings.Contains(err.Error(), "cannot decode") {
@@ -196,11 +196,11 @@ func TestGetOperationsReportsAVectorFileItCannotDecode(t *testing.T) {
 func TestGetOperationsReadsEveryVectorFileOfAComponent(t *testing.T) {
 	t.Parallel()
 
-	architecture := t.TempDir()
-	newVectorFileFixture(t, architecture,
+	checkout := t.TempDir()
+	newVectorFileFixture(t, checkout,
 		`{"operation":"probe.message.port","cases":[{"id":"a","expect":1}]}`)
 
-	loader := newManifestFixture(t, architecture)
+	loader := newManifestFixture(t, checkout)
 
 	operations, err := loader.GetOperations("probe")
 	if err != nil {
@@ -215,8 +215,8 @@ func TestGetOperationsReadsEveryVectorFileOfAComponent(t *testing.T) {
 func TestGetCheckoutRevisionReportsACheckoutWithNoCommit(t *testing.T) {
 	t.Parallel()
 
-	architecture := t.TempDir()
-	loader := NewVectorLoaderFixture(architecture, filepath.Join(architecture, "parity.json"))
+	checkout := t.TempDir()
+	loader := NewVectorLoaderFixture(checkout, filepath.Join(checkout, "parity.json"))
 
 	// A repository with no commit has a top level and no HEAD revision.
 	_, err := loader.runGit("init")
@@ -233,8 +233,8 @@ func TestGetCheckoutRevisionReportsACheckoutWithNoCommit(t *testing.T) {
 func TestResolveFixturesReportsAFixtureNestedInAMap(t *testing.T) {
 	t.Parallel()
 
-	architecture := t.TempDir()
-	loader := NewVectorLoaderFixture(architecture, filepath.Join(architecture, "parity.json"))
+	checkout := t.TempDir()
+	loader := NewVectorLoaderFixture(checkout, filepath.Join(checkout, "parity.json"))
 
 	_, err := loader.ResolveFixtures(
 		httpComponent,
@@ -249,8 +249,8 @@ func TestResolveFixturesReportsAFixtureNestedInAMap(t *testing.T) {
 func TestResolveFixturesReportsAFixtureNestedInAList(t *testing.T) {
 	t.Parallel()
 
-	architecture := t.TempDir()
-	loader := NewVectorLoaderFixture(architecture, filepath.Join(architecture, "parity.json"))
+	checkout := t.TempDir()
+	loader := NewVectorLoaderFixture(checkout, filepath.Join(checkout, "parity.json"))
 
 	_, err := loader.ResolveFixtures(
 		httpComponent,
@@ -265,8 +265,8 @@ func TestResolveFixturesReportsAFixtureNestedInAList(t *testing.T) {
 func TestCopyFixtureReportsADirectoryItCannotCreate(t *testing.T) {
 	t.Parallel()
 
-	architecture := t.TempDir()
-	loader := NewVectorLoaderFixture(architecture, filepath.Join(architecture, "parity.json"))
+	checkout := t.TempDir()
+	loader := NewVectorLoaderFixture(checkout, filepath.Join(checkout, "parity.json"))
 
 	// A directory that is not there holds no temporary directory for the copy.
 	_, err := loader.copyFixture(httpComponent, "body.txt", filepath.Join(t.TempDir(), "missing"))
@@ -323,8 +323,8 @@ func TestCopyFixtureReportsAWriteThatFails(t *testing.T) {
 	// A full, read-only or failing filesystem is what fails the write, and no
 	// input reaches that failure, so the test replaces the write itself. It
 	// therefore does not run in parallel with another test of the copy.
-	architecture := t.TempDir()
-	fixtureDirectory := filepath.Join(architecture, "component", httpComponent, "fixtures")
+	checkout := t.TempDir()
+	fixtureDirectory := filepath.Join(checkout, "component", httpComponent, "fixtures")
 
 	err := os.MkdirAll(fixtureDirectory, 0o750)
 	if err != nil {
@@ -347,7 +347,7 @@ func TestCopyFixtureReportsAWriteThatFails(t *testing.T) {
 		return errNoSpace
 	}
 
-	loader := NewVectorLoaderFixture(architecture, filepath.Join(architecture, "parity.json"))
+	loader := NewVectorLoaderFixture(checkout, filepath.Join(checkout, "parity.json"))
 
 	_, err = loader.copyFixture(httpComponent, fixtureName, t.TempDir())
 	if err == nil || !strings.Contains(err.Error(), "cannot copy the fixture") {
@@ -392,7 +392,7 @@ func TestGetCheckoutRevisionReportsACheckoutNestedInAnotherRepository(t *testing
 	// A copy of the vectors inside another repository has that repository's top
 	// level, so its revision belongs to that repository and not to the vectors.
 	outer := newGitCheckoutFixture(t)
-	nested := filepath.Join(outer, "architecture")
+	nested := filepath.Join(outer, "checkout")
 
 	err := os.MkdirAll(filepath.Join(nested, "component"), 0o750)
 	if err != nil {

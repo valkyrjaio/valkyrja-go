@@ -7,7 +7,7 @@
  */
 
 // Package fixtures holds the loader and the runner that the tests use to
-// consume the test vectors of the architecture repository.
+// consume the test vectors of the forseti repository.
 package fixtures
 
 import (
@@ -25,13 +25,13 @@ import (
 )
 
 // PathVariable is the environment variable that holds the path to the
-// architecture checkout.
+// Forseti checkout.
 const PathVariable = "VALKYRJA_VECTORS_PATH"
 
-// ErrNoArchitectureCheckout is returned when PathVariable names no
-// architecture checkout.
-var ErrNoArchitectureCheckout = errors.New(
-	"set " + PathVariable + " to the absolute path of an architecture checkout at the pinned revision",
+// ErrNoForsetiCheckout is returned when PathVariable names no
+// Forseti checkout.
+var ErrNoForsetiCheckout = errors.New(
+	"set " + PathVariable + " to the absolute path of a Forseti checkout at the pinned revision",
 )
 
 // ErrNoVectors is returned for an operation that has no vector file.
@@ -54,11 +54,11 @@ type VectorCaseFixture struct {
 	Declared  bool
 }
 
-// VectorLoaderFixture reads the vectors of one architecture checkout and the
+// VectorLoaderFixture reads the vectors of one Forseti checkout and the
 // manifest of this repository.
 type VectorLoaderFixture struct {
-	architecturePath string
-	manifestPath     string
+	checkoutPath string
+	manifestPath string
 }
 
 // vectorFile is the shape of one vector file.
@@ -74,12 +74,12 @@ type manifest struct {
 	Components []string `json:"components"`
 }
 
-// NewVectorLoaderFixture creates a loader for an architecture checkout and a
+// NewVectorLoaderFixture creates a loader for a Forseti checkout and a
 // manifest.
-func NewVectorLoaderFixture(architecturePath string, manifestPath string) *VectorLoaderFixture {
+func NewVectorLoaderFixture(checkoutPath string, manifestPath string) *VectorLoaderFixture {
 	return &VectorLoaderFixture{
-		architecturePath: architecturePath,
-		manifestPath:     manifestPath,
+		checkoutPath: checkoutPath,
+		manifestPath: manifestPath,
 	}
 }
 
@@ -89,12 +89,12 @@ func NewVectorLoaderFixtureFromEnvironment() (*VectorLoaderFixture, error) {
 	path := os.Getenv(PathVariable)
 
 	if path == "" {
-		return nil, ErrNoArchitectureCheckout
+		return nil, ErrNoForsetiCheckout
 	}
 
-	info, err := os.Stat(filepath.Join(path, "component")) //nolint:gosec // The variable names the architecture checkout to read.
+	info, err := os.Stat(filepath.Join(path, "component")) //nolint:gosec // The variable names the Forseti checkout to read.
 	if err != nil || !info.IsDir() {
-		return nil, ErrNoArchitectureCheckout
+		return nil, ErrNoForsetiCheckout
 	}
 
 	return NewVectorLoaderFixture(path, filepath.Join(GetRepositoryPath(), "parity.json")), nil
@@ -112,7 +112,7 @@ func GetRepositoryPath() string {
 // Provide returns the cases of one operation.
 func (l *VectorLoaderFixture) Provide(operation string) ([]VectorCaseFixture, error) {
 	component, rest, _ := strings.Cut(operation, ".")
-	path := filepath.Join(l.architecturePath, "component", component, "vectors", rest+".json")
+	path := filepath.Join(l.checkoutPath, "component", component, "vectors", rest+".json")
 
 	_, err := os.Stat(path)
 	if err != nil {
@@ -162,7 +162,7 @@ func (l *VectorLoaderFixture) Provide(operation string) ([]VectorCaseFixture, er
 	return cases, nil
 }
 
-// GetPinnedRevision returns the architecture revision that the manifest pins.
+// GetPinnedRevision returns the Forseti revision that the manifest pins.
 func (l *VectorLoaderFixture) GetPinnedRevision() (string, error) {
 	var data manifest
 
@@ -174,13 +174,13 @@ func (l *VectorLoaderFixture) GetPinnedRevision() (string, error) {
 	return data.Vectors, nil
 }
 
-// GetCheckoutRevision returns the revision of the architecture checkout, and
+// GetCheckoutRevision returns the revision of the Forseti checkout, and
 // false when git reports nothing usable: the path is no checkout of its own, or
 // a git command failed.
 func (l *VectorLoaderFixture) GetCheckoutRevision() (string, bool) {
 	// A copy inside another repository would report that repository's revision, so the top level must be the checkout.
 	topLevel, err := l.runGit("rev-parse", "--show-toplevel")
-	if err != nil || len(topLevel) == 0 || !isSamePath(topLevel[0], l.architecturePath) {
+	if err != nil || len(topLevel) == 0 || !isSamePath(topLevel[0], l.checkoutPath) {
 		return "", false
 	}
 
@@ -212,9 +212,9 @@ func (l *VectorLoaderFixture) GetDeclaredComponents() ([]string, error) {
 }
 
 // GetKnownComponents returns the components that have vectors in the
-// architecture checkout.
+// Forseti checkout.
 func (l *VectorLoaderFixture) GetKnownComponents() ([]string, error) {
-	directories, err := filepath.Glob(filepath.Join(l.architecturePath, "component", "*", "vectors"))
+	directories, err := filepath.Glob(filepath.Join(l.checkoutPath, "component", "*", "vectors"))
 	if err != nil {
 		return nil, fmt.Errorf("cannot list the components: %w", err)
 	}
@@ -232,7 +232,7 @@ func (l *VectorLoaderFixture) GetKnownComponents() ([]string, error) {
 
 // GetOperations returns the operation ids of one component.
 func (l *VectorLoaderFixture) GetOperations(component string) ([]string, error) {
-	files, err := filepath.Glob(filepath.Join(l.architecturePath, "component", component, "vectors", "*.json"))
+	files, err := filepath.Glob(filepath.Join(l.checkoutPath, "component", component, "vectors", "*.json"))
 	if err != nil {
 		return nil, fmt.Errorf("cannot list the vectors of %s: %w", component, err)
 	}
@@ -304,7 +304,7 @@ var writeFixtureFile = os.WriteFile
 // copyFixture copies one fixture into a new directory, and returns the path of
 // the copy.
 func (l *VectorLoaderFixture) copyFixture(component string, fixture string, directory string) (string, error) {
-	source := filepath.Join(l.architecturePath, "component", component, "fixtures", fixture)
+	source := filepath.Join(l.checkoutPath, "component", component, "fixtures", fixture)
 
 	target, err := os.MkdirTemp(directory, "valkyrja-vector-")
 	if err != nil {
@@ -316,7 +316,7 @@ func (l *VectorLoaderFixture) copyFixture(component string, fixture string, dire
 	// A fixture is a small test input, so the copy reads it whole rather than
 	// stream it, which leaves one failure to report for the read and one for the
 	// write.
-	contents, err := os.ReadFile(source) //nolint:gosec // The path comes from a vector of the pinned architecture checkout.
+	contents, err := os.ReadFile(source) //nolint:gosec // The path comes from a vector of the pinned Forseti checkout.
 	if err != nil {
 		return "", fmt.Errorf("cannot copy the fixture %s: %w", source, err)
 	}
@@ -329,13 +329,13 @@ func (l *VectorLoaderFixture) copyFixture(component string, fixture string, dire
 	return target, nil
 }
 
-// runGit runs a git command in the architecture checkout, and returns its
+// runGit runs a git command in the Forseti checkout, and returns its
 // output lines.
 func (l *VectorLoaderFixture) runGit(arguments ...string) ([]string, error) {
 	command := exec.CommandContext( //nolint:gosec // The arguments are fixed by the caller.
 		context.Background(),
 		"git",
-		append([]string{"-C", l.architecturePath}, arguments...)...,
+		append([]string{"-C", l.checkoutPath}, arguments...)...,
 	)
 
 	output, err := command.Output()
