@@ -66,14 +66,15 @@ type HttpUriInvalidPortError struct {
 
 ## The Trace Code
 
-`GetTraceCode` returns a stable identifier for the site that raised an error. Two
-errors raised at the same site share a code, and a reader quotes the code to
-locate the site.
+`GetTraceCode` returns a stable identifier for the type of an error and the site
+that raised it. Two errors of one type raised at the same site share a code, and
+a reader quotes the code to locate the site. The message does not change the
+code.
 
-The other ports hash the error name and the stack with MD5. This port hashes the
-recorded frames with SHA-256, because `gosec` rejects MD5. The code is an opaque
-identifier, so it only has to be stable — no port can match another port's value
-in any case.
+The code is the MD5 hash of the recorded frames, written as 32 hexadecimal
+digits. The first frame is the constructor of the base error. A component error
+adds the frame of its own constructor, so two error types get two codes. The
+hash makes a short identifier, and it protects nothing.
 
 ## Service Registration
 

@@ -17,8 +17,8 @@ import (
 	"github.com/valkyrjaio/valkyrja-go/v26/throwable/exception"
 )
 
-// traceCodePattern is the hexadecimal SHA-256 digest that GetTraceCode returns.
-var traceCodePattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+// traceCodePattern is the hexadecimal MD5 digest that GetTraceCode returns.
+var traceCodePattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 func TestValkyrjaRuntimeErrorReturnsTheMessage(t *testing.T) {
 	t.Parallel()
@@ -92,6 +92,35 @@ func TestGetTraceCodeDiffersBetweenTwoSites(t *testing.T) {
 
 	if first.GetTraceCode() == second.GetTraceCode() {
 		t.Error("GetTraceCode must differ between two sites, but did not")
+	}
+}
+
+func TestGetTraceCodeIsTheSameForAnotherMessageFromOneSite(t *testing.T) {
+	t.Parallel()
+
+	messages := []string{"order 4821 failed", "order 9137 failed", "", "order failed\ncard expired"}
+	codes := make([]string, 0, len(messages))
+
+	for _, message := range messages {
+		err := exception.NewValkyrjaRuntimeError(message, nil)
+		codes = append(codes, err.GetTraceCode())
+	}
+
+	for index, code := range codes {
+		if code != codes[0] {
+			t.Errorf("GetTraceCode must not change with the message, but did for: %q", messages[index])
+		}
+	}
+}
+
+func TestGetTraceCodeDiffersBetweenTwoTypesFromOneSite(t *testing.T) {
+	t.Parallel()
+
+	// One statement on one line raises both errors, so only the type differs.
+	first, second := exception.NewValkyrjaRuntimeError("", nil), exception.NewValkyrjaInvalidArgumentError("", nil)
+
+	if first.GetTraceCode() == second.GetTraceCode() {
+		t.Error("GetTraceCode must differ between two types, but did not")
 	}
 }
 
