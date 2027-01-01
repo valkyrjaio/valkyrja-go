@@ -203,8 +203,12 @@ mutation: ## Run the mutation tests, which change the code and expect a test to 
 # The run needs VALKYRJA_VECTORS_PATH, the same as `test`.
 #
 # Warning: a busy computer causes false timeouts, so run nothing heavy beside it.
+#
+# A change can make an endless loop that fills the memory before the timeout. The memory
+# limit ends that run.
 	$(GREMLINS) unleash ./... --exclude-files '^vector/|/fixtures/' \
-		--invert-bitwise --invert-loopctrl --timeout-min 30s --output $(MUTATION_REPORT)
+		--invert-bitwise --invert-loopctrl --timeout-min 30s --test-memory-limit 2G \
+		--output $(MUTATION_REPORT)
 
 .PHONY: fmt
 fmt: ## Format the codebase
