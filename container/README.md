@@ -92,8 +92,9 @@ it. For a key that `BindSingleton` binds, every goroutine gets the first
 instance that the container records.
 
 Warning: a publisher that calls `SetSingleton` can run twice at the same time,
-and the later instance replaces the earlier one. Resolve such a key at boot when
-the instance holds state.
+and the later instance replaces the earlier one. A publisher that calls
+`SetSingleton` before the instance is complete also lets another goroutine read
+the instance too early. Resolve such a key at boot when the instance holds state.
 
 ## The Container's State
 
