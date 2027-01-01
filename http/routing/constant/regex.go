@@ -64,9 +64,10 @@ const (
 	RegexUuidV3 = uuidPart + `{8}-` + uuidPart + `{4}-[3]` + uuidPart + `{3}-` +
 		uuidPart + `{4}-` + uuidPart + `{12}`
 
-	// RegexUuidV4 matches a version 4 UUID.
+	// RegexUuidV4 matches a version 4 UUID. RFC 9562 sets the variant bits to 10,
+	// so the first digit of the fourth group is 8, 9, a, or b.
 	RegexUuidV4 = uuidPart + `{8}-` + uuidPart + `{4}-[4]` + uuidPart + `{3}-` +
-		uuidPart + `{4}-` + uuidPart + `{12}`
+		`[89abAB]` + uuidPart + `{3}-` + uuidPart + `{12}`
 
 	// RegexUuidV5 matches a version 5 UUID.
 	RegexUuidV5 = uuidPart + `{8}-` + uuidPart + `{4}-[5]` + uuidPart + `{3}-` +
