@@ -34,6 +34,17 @@ pattern := constant.RegexUuid
 pattern := `[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}`
 ```
 
+For a VLID, use a pattern that accepts each length with each version:
+
+```go
+// Before
+pattern := constant.RegexVlid
+
+// After
+vlidPart := `[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]`
+pattern := `[0-7]` + vlidPart + `{12}[1-4]` + vlidPart + `{4}(?:` + vlidPart + `{4}){0,3}`
+```
+
 #### The 413, 418, 422 and 510 status codes have their current names
 
 This change affects an application that uses one of these constants of the package
