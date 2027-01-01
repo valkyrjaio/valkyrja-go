@@ -24,6 +24,10 @@ the package `http/routing/constant`. The pattern no longer matches these values:
 - For `RegexVlid`, a value with a length that does not belong to its version. Version 1 has
   26 characters, version 2 has 30, version 3 has 22, and version 4 has 18.
 
+Where an application matches a path with one of these patterns, a path with such a value no
+longer matches that route. For `RegexUuid`, this includes a path that uses the nil UUID for
+"none".
+
 Where your code must match one of these values, use a pattern of your own:
 
 ```go
