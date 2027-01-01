@@ -265,7 +265,8 @@ func TestStatusCodeCodeVectors(t *testing.T) {
 		"VARIANT_ALSO_NEGOTIATES":         constant.StatusCodeVariantAlsoNegotiates,
 		"INSUFFICIENT_STORAGE":            constant.StatusCodeInsufficientStorage,
 		"LOOP_DETECTED":                   constant.StatusCodeLoopDetected,
-		"NOT_EXTENDED_OBSOLETED":          constant.StatusCodeNotExtendedObsoleted,
+		"NOT_EXTENDED":                    constant.StatusCodeNotExtended,
+		"NOT_EXTENDED_OBSOLETED":          constant.StatusCodeNotExtended,
 		"NETWORK_AUTHENTICATION_REQUIRED": constant.StatusCodeNetworkAuthenticationRequired,
 	}
 

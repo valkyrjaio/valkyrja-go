@@ -198,8 +198,8 @@ const (
 	// StatusCodeLoopDetected is 508 Loop Detected.
 	StatusCodeLoopDetected StatusCode = 508
 
-	// StatusCodeNotExtendedObsoleted is 510 Not Extended.
-	StatusCodeNotExtendedObsoleted StatusCode = 510
+	// StatusCodeNotExtended is 510 Not Extended.
+	StatusCodeNotExtended StatusCode = 510
 
 	// StatusCodeNetworkAuthenticationRequired is 511 Network Authentication Required.
 	StatusCodeNetworkAuthenticationRequired StatusCode = 511
@@ -267,7 +267,7 @@ var statusTexts = map[StatusCode]string{
 	StatusCodeVariantAlsoNegotiates:         "Variant Also Negotiates",
 	StatusCodeInsufficientStorage:           "Insufficient Storage",
 	StatusCodeLoopDetected:                  "Loop Detected",
-	StatusCodeNotExtendedObsoleted:          "Not Extended",
+	StatusCodeNotExtended:                   "Not Extended",
 	StatusCodeNetworkAuthenticationRequired: "Network Authentication Required",
 }
 
