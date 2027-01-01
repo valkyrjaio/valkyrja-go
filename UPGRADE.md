@@ -135,6 +135,9 @@ collection.SetListenersForEventByID(eventID, listener)
 collection.AddListener(listener.WithEventID(eventID))
 ```
 
+Give a listener a name of its own for each event. A listener that two events share by name
+is also removed from the other event.
+
 ### Validation
 
 #### `ValidateRules()` of the validator is now `IsValid()`
