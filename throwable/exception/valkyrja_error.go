@@ -15,7 +15,7 @@
 package exception
 
 import (
-	"crypto/sha256"
+	"crypto/md5" //nolint:gosec // The code identifies a failure and protects nothing, and every port uses MD5.
 	"encoding/hex"
 	"runtime"
 	"strconv"
@@ -26,9 +26,10 @@ import (
 // identify the site that raised the error, so a shallow trace is sufficient.
 const traceDepth = 32
 
-// traceSkip drops the frames that belong to the constructor itself, so the
-// first recorded frame is the site that raised the error.
-const traceSkip = 3
+// traceSkip drops the frames of runtime.Callers and newValkyrjaError. The
+// constructor that called newValkyrjaError stays, because its name tells the
+// type of the error.
+const traceSkip = 2
 
 type valkyrjaError struct {
 	message string
@@ -58,9 +59,10 @@ func (e *valkyrjaError) Unwrap() error {
 	return e.cause
 }
 
-// GetTraceCode returns a stable identifier for the site that raised the error.
+// GetTraceCode returns a stable identifier for the type of the error and the
+// site that raised it.
 func (e *valkyrjaError) GetTraceCode() string {
-	digest := sha256.Sum256([]byte(e.getTraceSignature()))
+	digest := md5.Sum([]byte(e.getTraceSignature())) //nolint:gosec // The code protects nothing.
 
 	return hex.EncodeToString(digest[:])
 }
