@@ -14,6 +14,36 @@ import (
 	"github.com/valkyrjaio/valkyrja-go/v26/cli/interaction/constant"
 )
 
+func TestEachExitCodeHoldsItsSysexitsValue(t *testing.T) {
+	t.Parallel()
+
+	tests := map[constant.ExitCode]int{
+		constant.ExitCodeSuccess:       0,
+		constant.ExitCodeError:         1,
+		constant.ExitCodeUsageError:    64,
+		constant.ExitCodeDataError:     65,
+		constant.ExitCodeNoInput:       66,
+		constant.ExitCodeNoUser:        67,
+		constant.ExitCodeUnavailable:   69,
+		constant.ExitCodeSoftwareError: 70,
+		constant.ExitCodeOsError:       71,
+		constant.ExitCodeOsFileError:   72,
+		constant.ExitCodeCantCreate:    73,
+		constant.ExitCodeIoError:       74,
+		constant.ExitCodeTempFail:      75,
+		constant.ExitCodeProtocolError: 76,
+		constant.ExitCodeNoPermission:  77,
+		constant.ExitCodeConfigError:   78,
+		constant.ExitCodeAutoExit:      255,
+	}
+
+	for code, value := range tests {
+		if int(code) != value {
+			t.Errorf("the exit code must be %d, but is %d", value, code)
+		}
+	}
+}
+
 func TestGetDefaultReturnsTheCodeThatEndsTheStyle(t *testing.T) {
 	t.Parallel()
 

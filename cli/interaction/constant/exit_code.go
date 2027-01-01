@@ -23,8 +23,8 @@ const (
 
 	ExitCodeUsageError    ExitCode = 64
 	ExitCodeDataError     ExitCode = 65
-	ExitCodeNoInput       ExitCode = 67
-	ExitCodeNoUser        ExitCode = 68
+	ExitCodeNoInput       ExitCode = 66
+	ExitCodeNoUser        ExitCode = 67
 	ExitCodeUnavailable   ExitCode = 69
 	ExitCodeSoftwareError ExitCode = 70
 	ExitCodeOsError       ExitCode = 71
