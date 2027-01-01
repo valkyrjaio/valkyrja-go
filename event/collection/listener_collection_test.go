@@ -233,6 +233,49 @@ func TestSetListenersForEventFilesEachListenerUnderTheEvent(t *testing.T) {
 	}
 }
 
+func TestSetListenersForEventReplacesTheListenersOfTheEvent(t *testing.T) {
+	t.Parallel()
+
+	listenerCollection := collection.NewListenerCollection()
+	listenerCollection.AddListener(newListener(fixtures.EventFixtureID, "old"))
+	listenerCollection.AddListener(newListener(otherEventID, "other"))
+
+	listenerCollection.SetListenersForEvent(
+		&fixtures.EventFixture{},
+		newListener(fixtures.EventFixtureID, firstListenerID),
+		newListener(fixtures.EventFixtureID, secondListenerID),
+	)
+
+	names := getNames(listenerCollection.GetListeners())
+
+	if !slices.Equal(names, []string{"other", firstListenerID, secondListenerID}) {
+		t.Errorf("SetListenersForEvent must replace only the event's listeners, but holds: %v", names)
+	}
+
+	names = getNames(listenerCollection.GetListenersForEventByID(fixtures.EventFixtureID))
+
+	if !slices.Equal(names, []string{firstListenerID, secondListenerID}) {
+		t.Errorf("SetListenersForEvent must replace the listeners, but the event holds: %v", names)
+	}
+}
+
+func TestSetListenersForEventByIDWithNoListenersRemovesTheEvent(t *testing.T) {
+	t.Parallel()
+
+	listenerCollection := collection.NewListenerCollection()
+	listenerCollection.AddListener(newListener(fixtures.EventFixtureID, firstListenerID))
+
+	listenerCollection.SetListenersForEventByID(fixtures.EventFixtureID)
+
+	if events := listenerCollection.GetEvents(); len(events) != 0 {
+		t.Errorf("an event with no listener must not stay, but the events are: %v", events)
+	}
+
+	if listeners := listenerCollection.GetListeners(); len(listeners) != 0 {
+		t.Errorf("the collection must hold no listener, but holds: %v", getNames(listeners))
+	}
+}
+
 func TestRemoveListenersForEventRemovesEveryListener(t *testing.T) {
 	t.Parallel()
 

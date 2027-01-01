@@ -117,6 +117,24 @@ status := constant.StatusCodeUnprocessableEntity
 status := constant.StatusCodeUnprocessableContent
 ```
 
+### Event
+
+#### `SetListenersForEvent()` replaces the listeners of the event
+
+This change affects an application that calls `SetListenersForEvent()` or `SetListenersForEventByID()` for an
+event that holds listeners already. Each method now removes the listeners of the event
+before it registers the new ones. In version 26 it keeps them.
+
+Call `AddListener()` for each listener to keep the ones that are there:
+
+```go
+// Before
+collection.SetListenersForEventByID(eventID, listener)
+
+// After
+collection.AddListener(listener.WithEventID(eventID))
+```
+
 ### Validation
 
 #### `ValidateRules()` of the validator is now `IsValid()`
