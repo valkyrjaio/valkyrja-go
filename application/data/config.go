@@ -21,7 +21,6 @@ const (
 	DefaultNamespace     = "App"
 	DefaultEnvironment   = "production"
 	DefaultTimezone      = "UTC"
-	DefaultKey           = "some_secret_app_key"
 	DefaultDataPath      = "App/Provider/Data"
 	DefaultDataNamespace = "App/Provider/Data"
 )
@@ -41,7 +40,7 @@ type Config struct {
 }
 
 // NewConfig builds the configuration that every field takes its default value
-// in. The directory is the one that the process runs from.
+// in. The directory is the one that the process runs from, and the key is empty.
 func NewConfig(providers ...contract.ComponentProviderContract) *Config {
 	return &Config{
 		Namespace:     DefaultNamespace,
@@ -50,7 +49,6 @@ func NewConfig(providers ...contract.ComponentProviderContract) *Config {
 		Environment:   DefaultEnvironment,
 		DebugMode:     false,
 		Timezone:      DefaultTimezone,
-		Key:           DefaultKey,
 		DataPath:      DefaultDataPath,
 		DataNamespace: DefaultDataNamespace,
 		Providers:     providers,
