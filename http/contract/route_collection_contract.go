@@ -50,7 +50,8 @@ type RouteCollectionContract interface {
 	// GetByName returns the route under the name.
 	GetByName(name string) RouteContract
 
-	// GetAll returns every route that matches the request method.
+	// GetAll returns every route that matches the request method, keyed by the
+	// route name.
 	GetAll(method constant.RequestMethod) map[string]RouteContract
 }
 
