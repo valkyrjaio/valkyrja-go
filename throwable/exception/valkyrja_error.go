@@ -23,7 +23,7 @@ import (
 )
 
 // traceDepth is the number of call frames that an error records. The frames
-// identify the site that raised the error, so a shallow trace is sufficient.
+// identify the code path that raised the error, so a shallow trace is sufficient.
 const traceDepth = 32
 
 // traceSkip drops the frames of runtime.Callers and newValkyrjaError. The
