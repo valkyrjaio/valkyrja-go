@@ -17,9 +17,8 @@ foreign to Go, and no component throws.
 type ValkyrjaThrowable interface {
 	error
 
-	// GetTraceCode returns a stable identifier for the type of the error and the
-	// site that raised it. Two errors of one type raised at the same site share
-	// a trace code, and a reader quotes the code to locate the site.
+	// GetTraceCode returns a stable identifier for the site that raised the
+	// error.
 	GetTraceCode() string
 }
 ```
