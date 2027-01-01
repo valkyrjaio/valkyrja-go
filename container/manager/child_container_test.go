@@ -10,6 +10,7 @@ package manager_test
 
 import (
 	"errors"
+	"sync"
 	"testing"
 
 	"github.com/valkyrjaio/valkyrja-go/v26/container/contract"
@@ -416,5 +417,49 @@ func TestTheChildCarriesTheParentServiceFailureFromItsOwnSingletonBinding(t *tes
 
 	if !errors.Is(err, fixtures.ErrFailingContainerFixture) {
 		t.Errorf("GetSingleton must carry the parent's factory failure, but reported: %v", err)
+	}
+}
+
+func TestChildrenResolveThroughOneParentConcurrently(t *testing.T) {
+	t.Parallel()
+
+	const children = 50
+
+	parent := manager.NewContainer(data.NewContainerData(
+		map[string]string{aliasID: singletonID},
+		map[string]contract.PublishFunc{singletonID: func(container contract.ContainerContract) {
+			container.BindSingleton(singletonID, fixtures.MakeServiceFixture)
+		}},
+		nil,
+		nil,
+	))
+
+	resolved := make([]any, children)
+	errs := make([]error, children)
+
+	var group sync.WaitGroup
+
+	for index := range children {
+		group.Go(func() {
+			child := manager.NewChildContainer(parent, parent.GetData())
+			resolved[index], errs[index] = child.GetAliased(aliasID, nil)
+			child.SetSingleton(serviceID, index)
+		})
+	}
+
+	group.Wait()
+
+	for index := range children {
+		if errs[index] != nil {
+			t.Fatalf("GetAliased must resolve in each child, but returned %v", errs[index])
+		}
+
+		if resolved[index] != resolved[0] {
+			t.Error("each child must get the instance that the parent recorded first, but one did not")
+		}
+	}
+
+	if parent.Has(serviceID) {
+		t.Error("the parent must not see what a child records, but does")
 	}
 }

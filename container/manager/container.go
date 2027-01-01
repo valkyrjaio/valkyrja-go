@@ -11,6 +11,7 @@ package manager
 
 import (
 	"maps"
+	"sync"
 
 	"github.com/valkyrjaio/valkyrja-go/v26/container/contract"
 	"github.com/valkyrjaio/valkyrja-go/v26/container/data"
@@ -26,7 +27,12 @@ type containerInternal interface {
 }
 
 type Container struct {
-	self       containerInternal
+	self containerInternal
+
+	// mutex guards the maps, because goroutines share a parent container. No
+	// method holds it while a factory or a publisher runs, because each one
+	// calls back into the container.
+	mutex      sync.RWMutex
 	aliases    map[string]string
 	instances  map[string]any
 	services   map[string]contract.ServiceFactory
@@ -58,11 +64,17 @@ func NewContainer(containerData contract.ContainerDataContract) *Container {
 
 // GetData returns the container's state.
 func (c *Container) GetData() contract.ContainerDataContract {
+	c.mutex.RLock()
+	defer c.mutex.RUnlock()
+
 	return data.NewContainerData(c.aliases, c.callbacks, c.services, c.singletons)
 }
 
 // SetFromData merges the state into the container.
 func (c *Container) SetFromData(containerData contract.ContainerDataContract) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+
 	maps.Copy(c.aliases, containerData.GetAliases())
 	maps.Copy(c.callbacks, containerData.GetCallbacks())
 	maps.Copy(c.services, containerData.GetServices())
@@ -79,22 +91,28 @@ func (c *Container) Has(id string) bool {
 
 // Bind records a factory for the binding key.
 func (c *Container) Bind(id string, factory contract.ServiceFactory) contract.ContainerContract {
+	c.mutex.Lock()
 	c.services[id] = factory
 	c.published[id] = true
+	c.mutex.Unlock()
 
 	return c.self
 }
 
 // BindAlias records an alias that points to a binding key.
 func (c *Container) BindAlias(alias string, id string) contract.ContainerContract {
+	c.mutex.Lock()
 	c.aliases[alias] = id
+	c.mutex.Unlock()
 
 	return c.self
 }
 
 // BindSingleton records a factory that the container calls once.
 func (c *Container) BindSingleton(id string, factory contract.ServiceFactory) contract.ContainerContract {
+	c.mutex.Lock()
 	c.singletons[id] = id
+	c.mutex.Unlock()
 
 	c.self.Bind(id, factory)
 
@@ -103,22 +121,28 @@ func (c *Container) BindSingleton(id string, factory contract.ServiceFactory) co
 
 // SetSingleton records an instance for the binding key.
 func (c *Container) SetSingleton(id string, singleton any) contract.ContainerContract {
+	c.mutex.Lock()
 	c.instances[id] = singleton
 	c.published[id] = true
+	c.mutex.Unlock()
 
 	return c.self
 }
 
 // IsAlias reports whether the binding key is an alias.
 func (c *Container) IsAlias(id string) bool {
+	c.mutex.RLock()
 	_, found := c.aliases[id]
+	c.mutex.RUnlock()
 
 	return found
 }
 
 // IsService reports whether a factory is bound to the binding key.
 func (c *Container) IsService(id string) bool {
+	c.mutex.RLock()
 	_, found := c.services[id]
+	c.mutex.RUnlock()
 
 	return found
 }
@@ -131,14 +155,18 @@ func (c *Container) IsSingleton(id string) bool {
 
 // IsSingletonBinding reports whether the binding key is bound as a singleton.
 func (c *Container) IsSingletonBinding(id string) bool {
+	c.mutex.RLock()
 	_, found := c.singletons[id]
+	c.mutex.RUnlock()
 
 	return found
 }
 
 // IsSingletonInstance reports whether an instance is set for the binding key.
 func (c *Container) IsSingletonInstance(id string) bool {
+	c.mutex.RLock()
 	_, found := c.instances[id]
+	c.mutex.RUnlock()
 
 	return found
 }
@@ -180,7 +208,9 @@ func (c *Container) Get(id string, arguments []any) (any, error) {
 // GetAliasedID returns the binding key that the alias points to, and reports
 // whether the container holds the alias.
 func (c *Container) GetAliasedID(alias string) (string, bool) {
+	c.mutex.RLock()
 	id, found := c.aliases[alias]
+	c.mutex.RUnlock()
 
 	return id, found
 }
@@ -238,7 +268,9 @@ func (c *Container) Register(provider contract.ServiceProviderContract) error {
 			return exception.NewContainerInvalidPublishCallbackError(id)
 		}
 
+		c.mutex.Lock()
 		c.callbacks[id] = publisher
+		c.mutex.Unlock()
 	}
 
 	return nil
@@ -247,34 +279,46 @@ func (c *Container) Register(provider contract.ServiceProviderContract) error {
 // IsDeferred reports whether a provider defers the binding key, and the key is
 // not yet published.
 func (c *Container) IsDeferred(id string) bool {
+	c.mutex.RLock()
 	_, found := c.callbacks[id]
+	c.mutex.RUnlock()
 
 	return found && !c.self.IsPublished(id)
 }
 
 // IsPublished reports whether the binding key is published already.
 func (c *Container) IsPublished(id string) bool {
+	c.mutex.RLock()
 	_, found := c.published[id]
+	c.mutex.RUnlock()
 
 	return found
 }
 
 // Publish runs the deferred publisher for the binding key.
 func (c *Container) Publish(id string) {
+	c.mutex.RLock()
 	publisher, found := c.callbacks[id]
+	c.mutex.RUnlock()
+
 	if !found {
 		return
 	}
 
 	publisher(c.self)
 
+	c.mutex.Lock()
 	c.published[id] = true
+	c.mutex.Unlock()
 }
 
 // getSingletonWithoutChecks resolves a singleton, and reports whether it
 // resolved one. It records the instance the first time that it builds one.
 func (c *Container) getSingletonWithoutChecks(id string) (any, bool, error) {
+	c.mutex.RLock()
 	instance, found := c.instances[id]
+	c.mutex.RUnlock()
+
 	if found {
 		return instance, true, nil
 	}
@@ -292,8 +336,11 @@ func (c *Container) getSingletonWithoutChecks(id string) (any, bool, error) {
 		return nil, false, nil
 	}
 
-	// The factory can record the instance itself, and the first instance is the
-	// one every later caller reads.
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+
+	// The factory or another goroutine can record the instance first, and the
+	// first instance is the one every later caller reads.
 	if recorded, exists := c.instances[id]; exists {
 		return recorded, true, nil
 	}
@@ -307,7 +354,10 @@ func (c *Container) getSingletonWithoutChecks(id string) (any, bool, error) {
 // whether a factory is bound to it. It carries an error, because a child
 // container reads the factory through its parent.
 func (c *Container) getServiceWithoutChecks(id string, arguments []any) (any, bool, error) {
+	c.mutex.RLock()
 	factory, found := c.services[id]
+	c.mutex.RUnlock()
+
 	if !found {
 		return nil, false, nil
 	}
@@ -318,7 +368,10 @@ func (c *Container) getServiceWithoutChecks(id string, arguments []any) (any, bo
 // getAliasedWithoutChecks resolves what the alias points to, and reports
 // whether the binding key is an alias.
 func (c *Container) getAliasedWithoutChecks(id string, arguments []any) (any, bool, error) {
+	c.mutex.RLock()
 	aliased, found := c.aliases[id]
+	c.mutex.RUnlock()
+
 	if !found {
 		return nil, false, nil
 	}

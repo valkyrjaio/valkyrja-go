@@ -85,6 +85,17 @@ nothing.
 A publisher is a package-level function rather than a method, which is one of the
 two forms that `sindri` reads.
 
+Goroutines can share one container, such as the parent of each request's child
+container. No lock is held while a factory or a publisher runs, so two
+goroutines that ask for the same unresolved key at the same time can each run
+it. For a key that `BindSingleton` binds, every goroutine gets the first
+instance that the container records.
+
+Warning: a publisher that calls `SetSingleton` can run twice at the same time,
+and the later instance replaces the earlier one. A publisher that calls
+`SetSingleton` before the instance is complete also lets another goroutine read
+the instance too early. Resolve such a key at boot when the instance holds state.
+
 ## The Container's State
 
 `GetData` returns the container's state as a value, and `SetFromData` replaces
