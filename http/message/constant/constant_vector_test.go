@@ -11,6 +11,8 @@ package constant_test
 import (
 	"testing"
 
+	"github.com/valkyrjaio/ci-forseti-go/v27/forseti/vector"
+
 	"github.com/valkyrjaio/valkyrja-go/v26/http/message/constant"
 	"github.com/valkyrjaio/valkyrja-go/v26/vector/fixtures"
 )
@@ -33,7 +35,7 @@ func TestContentTypeValueVectors(t *testing.T) {
 	}
 
 	fixtures.RunVectors(t, "http.message.constant.content-type-value.value", func(input any) (any, error) {
-		return fixtures.VectorLookup(values, input), nil
+		return vector.ReadName(input, values)
 	})
 }
 
@@ -93,7 +95,7 @@ func TestHeaderNameVectors(t *testing.T) {
 	}
 
 	fixtures.RunVectors(t, "http.message.constant.header-name.value", func(input any) (any, error) {
-		return fixtures.VectorLookup(values, input), nil
+		return vector.ReadName(input, values)
 	})
 }
 
@@ -105,7 +107,7 @@ func TestHeaderValueVectors(t *testing.T) {
 	}
 
 	fixtures.RunVectors(t, "http.message.constant.header-value.value", func(input any) (any, error) {
-		return fixtures.VectorLookup(values, input), nil
+		return vector.ReadName(input, values)
 	})
 }
 
@@ -113,7 +115,12 @@ func TestPortIsValidVectors(t *testing.T) {
 	t.Parallel()
 
 	fixtures.RunVectors(t, "http.message.constant.port.is-valid", func(input any) (any, error) {
-		return constant.IsValidPort(fixtures.VectorInt(input)), nil
+		port, err := vector.ReadInteger(input)
+		if err != nil {
+			return nil, err
+		}
+
+		return constant.IsValidPort(port), nil
 	})
 }
 
@@ -128,7 +135,7 @@ func TestPortValueVectors(t *testing.T) {
 	}
 
 	fixtures.RunVectors(t, "http.message.constant.port.value", func(input any) (any, error) {
-		return fixtures.VectorLookup(values, input), nil
+		return vector.ReadName(input, values)
 	})
 }
 
@@ -143,7 +150,7 @@ func TestProtocolVersionFromVectors(t *testing.T) {
 	}
 
 	fixtures.RunVectors(t, "http.message.enum.protocol-version.from", func(input any) (any, error) {
-		return string(fixtures.VectorLookup(values, input)), nil
+		return vector.ReadName(input, values)
 	})
 }
 
@@ -164,7 +171,7 @@ func TestRequestMethodFromVectors(t *testing.T) {
 	}
 
 	fixtures.RunVectors(t, "http.message.enum.request-method.from", func(input any) (any, error) {
-		return string(fixtures.VectorLookup(values, input)), nil
+		return vector.ReadName(input, values)
 	})
 }
 
@@ -186,7 +193,7 @@ func TestSameSiteValueVectors(t *testing.T) {
 	}
 
 	fixtures.RunVectors(t, "http.message.enum.same-site.value", func(input any) (any, error) {
-		return string(fixtures.VectorLookup(values, input)), nil
+		return vector.ReadName(input, values)
 	})
 }
 
@@ -194,7 +201,12 @@ func TestStatusCodeAsPhraseVectors(t *testing.T) {
 	t.Parallel()
 
 	fixtures.RunVectors(t, "http.message.enum.status-code.as-phrase", func(input any) (any, error) {
-		return constant.StatusCode(fixtures.VectorInt(input)).GetText(), nil
+		code, err := vector.ReadInteger(input)
+		if err != nil {
+			return nil, err
+		}
+
+		return constant.StatusCode(code).GetText(), nil
 	})
 }
 
@@ -267,7 +279,12 @@ func TestStatusCodeCodeVectors(t *testing.T) {
 	}
 
 	fixtures.RunVectors(t, "http.message.enum.status-code.code", func(input any) (any, error) {
-		return fixtures.VectorLookup(values, input).Code(), nil
+		status, err := vector.ReadName(input, values)
+		if err != nil {
+			return nil, err
+		}
+
+		return status.Code(), nil
 	})
 }
 
@@ -275,7 +292,12 @@ func TestStatusCodeIsClientErrorVectors(t *testing.T) {
 	t.Parallel()
 
 	fixtures.RunVectors(t, "http.message.enum.status-code.is-client-error", func(input any) (any, error) {
-		return constant.StatusCode(fixtures.VectorInt(input)).IsClientError(), nil
+		code, err := vector.ReadInteger(input)
+		if err != nil {
+			return nil, err
+		}
+
+		return constant.StatusCode(code).IsClientError(), nil
 	})
 }
 
@@ -283,7 +305,12 @@ func TestStatusCodeIsErrorVectors(t *testing.T) {
 	t.Parallel()
 
 	fixtures.RunVectors(t, "http.message.enum.status-code.is-error", func(input any) (any, error) {
-		return constant.StatusCode(fixtures.VectorInt(input)).IsError(), nil
+		code, err := vector.ReadInteger(input)
+		if err != nil {
+			return nil, err
+		}
+
+		return constant.StatusCode(code).IsError(), nil
 	})
 }
 
@@ -291,7 +318,12 @@ func TestStatusCodeIsRedirectVectors(t *testing.T) {
 	t.Parallel()
 
 	fixtures.RunVectors(t, "http.message.enum.status-code.is-redirect", func(input any) (any, error) {
-		return constant.StatusCode(fixtures.VectorInt(input)).IsRedirect(), nil
+		code, err := vector.ReadInteger(input)
+		if err != nil {
+			return nil, err
+		}
+
+		return constant.StatusCode(code).IsRedirect(), nil
 	})
 }
 
@@ -299,7 +331,12 @@ func TestStatusCodeIsServerErrorVectors(t *testing.T) {
 	t.Parallel()
 
 	fixtures.RunVectors(t, "http.message.enum.status-code.is-server-error", func(input any) (any, error) {
-		return constant.StatusCode(fixtures.VectorInt(input)).IsServerError(), nil
+		code, err := vector.ReadInteger(input)
+		if err != nil {
+			return nil, err
+		}
+
+		return constant.StatusCode(code).IsServerError(), nil
 	})
 }
 
@@ -307,7 +344,12 @@ func TestModeIsReadableVectors(t *testing.T) {
 	t.Parallel()
 
 	fixtures.RunVectors(t, "http.message.stream.factory.stream-factory.is-mode-readable", func(input any) (any, error) {
-		return constant.Mode(fixtures.VectorString(input)).IsReadable(), nil
+		mode, err := vector.ReadString(input)
+		if err != nil {
+			return nil, err
+		}
+
+		return constant.Mode(mode).IsReadable(), nil
 	})
 }
 
@@ -315,6 +357,11 @@ func TestModeIsWritableVectors(t *testing.T) {
 	t.Parallel()
 
 	fixtures.RunVectors(t, "http.message.stream.factory.stream-factory.is-mode-writeable", func(input any) (any, error) {
-		return constant.Mode(fixtures.VectorString(input)).IsWritable(), nil
+		mode, err := vector.ReadString(input)
+		if err != nil {
+			return nil, err
+		}
+
+		return constant.Mode(mode).IsWritable(), nil
 	})
 }

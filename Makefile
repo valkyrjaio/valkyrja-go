@@ -64,27 +64,9 @@ COVERAGE_FLOOR ?= 100
 # is what keeps the framework profile a statement about the framework's own code,
 # rather than a figure that an artifact of the tool decides.
 #
-# Every fixture still runs under `test` and under `coverage` alike. The harness
-# below is the one whose own coverage is measured, and a fixture this pattern
-# drops carries no logic of its own to measure.
+# Every fixture still runs under `test` and under `coverage` alike, and a fixture
+# carries no logic of its own to measure.
 COVERAGE_EXCLUDE ?= /fixtures/
-
-# The test vector harness carries logic of its own — it compares a result, walks
-# an error chain, copies a fixture and reads a checkout — so it answers for its
-# own coverage, and `COVERAGE_EXCLUDE` above drops it from the framework profile.
-#
-# It takes a profile of its own because it needs `-coverpkg`. Its callers are the
-# component tests, so a run of the whole module attributes its statements to no
-# test at all. `-coverpkg` attributes them to every test that reaches them, which
-# is what measures the harness honestly.
-#
-# The framework keeps the profile it has, measured without `-coverpkg`, so that
-# one package's test cannot cover a framework function for another package and
-# hide that the function has no test of its own. Each profile carries one floor,
-# and `coverage` fails when either floor fails.
-COVERAGE_HARNESS_PACKAGES ?= ./vector/fixtures/...
-COVERAGE_HARNESS_PROFILE ?= coverage-harness.out
-COVERAGE_HARNESS_FLOOR ?= 100
 
 # The floor check for one profile: $(1) is the profile, $(2) the floor, $(3) what
 # the profile measures.
@@ -180,33 +162,18 @@ coverage: ## Run tests with coverage and fail below COVERAGE_FLOOR
 		&& mv coverage.out.filtered coverage.out
 	go tool cover -func=coverage.out
 	$(call check_coverage_floor,coverage.out,$(COVERAGE_FLOOR),the framework)
-# The harness profile. `-coverpkg` instruments the harness alone, and the whole
-# test set runs, so every component test that reaches the harness attributes to
-# it. The framework profile above drops these packages, so the two never double
-# count.
-# `go test -coverpkg` accepts a pattern that measures nothing. This check reports a
-# pattern that it cannot list, or that matched no package; the floor reports the rest.
-	@packages="$$(go list $(COVERAGE_HARNESS_PACKAGES))"; \
-		test $$? -eq 0 \
-		|| { echo 'FAIL  COVERAGE_HARNESS_PACKAGES could not be listed'; exit 1; }; \
-		test -n "$$packages" \
-		|| { echo 'FAIL  COVERAGE_HARNESS_PACKAGES matches no package'; exit 1; }
-	go test -count=1 -race -covermode=atomic -coverprofile=$(COVERAGE_HARNESS_PROFILE) \
-		-coverpkg=$(COVERAGE_HARNESS_PACKAGES) ./...
-	go tool cover -func=$(COVERAGE_HARNESS_PROFILE)
-	$(call check_coverage_floor,$(COVERAGE_HARNESS_PROFILE),$(COVERAGE_HARNESS_FLOOR),the test vector harness)
 
 .PHONY: mutation
 mutation: ## Run the mutation tests, which change the code and expect a test to fail
-# The vector harness and the fixtures are test support, so a change to them says
-# nothing about the framework.
+# The fixtures are test support, so a change to them says nothing about the
+# framework.
 # The run needs VALKYRJA_VECTORS_PATH, the same as `test`.
 #
 # Warning: a busy computer causes false timeouts, so run nothing heavy beside it.
 #
 # A change can make an endless loop that fills the memory before the timeout. The memory
 # limit ends that run.
-	$(GREMLINS) unleash ./... --exclude-files '^vector/|/fixtures/' \
+	$(GREMLINS) unleash ./... --exclude-files '/fixtures/' \
 		--invert-bitwise --invert-loopctrl --timeout-min 30s --test-memory-limit 2G \
 		--output $(MUTATION_REPORT)
 

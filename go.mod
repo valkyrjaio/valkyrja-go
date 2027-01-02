@@ -7,3 +7,5 @@ module github.com/valkyrjaio/valkyrja-go/v26
 go 1.26
 
 toolchain go1.26.0
+
+require github.com/valkyrjaio/ci-forseti-go/v27 v27.0.0-20270101235510-d4ba360e6bcd
